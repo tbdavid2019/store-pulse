@@ -14,6 +14,7 @@ export interface Env {
   MODEL_NAME?: string;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_API_TOKEN?: string;
+  GOOGLE_MAPS_API_KEY?: string;
 }
 
 export type AnalysisMode = 'recent' | 'low_rating';
@@ -46,6 +47,9 @@ export interface AnalysisRequestPayload {
   window_days?: number;
   place: PlaceInput;
   reviews: ReviewInput[];
+  llm_provider?: string;
+  llm_key?: string;
+  llm_model?: string;
 }
 
 export interface NormalizedPlace {
@@ -54,6 +58,7 @@ export interface NormalizedPlace {
   address: string;
   rating: number | null;
   source_url: string;
+  user_ratings_total?: number | null;
 }
 
 export interface NormalizedReview {
@@ -83,7 +88,6 @@ export interface Observation {
   category: 'service' | 'wait_time' | 'product_quality' | 'environment' | 'price';
   finding: string;
   evidence_ids: string[];
-  suggested_action?: string;
 }
 
 export interface IncentiveSignal {

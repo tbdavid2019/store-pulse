@@ -56,8 +56,11 @@ export async function validateSerpApiKey(apiKey: string): Promise<{
     return { valid: false, error: '請輸入有效的 SerpApi 金鑰' };
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(`https://serpapi.com/account.json?api_key=${encodeURIComponent(key)}`, {
+      signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
     const data: any = await res.json().catch(() => null);
@@ -81,10 +84,15 @@ export async function validateSerpApiKey(apiKey: string): Promise<{
       account_email: data.account_email ? String(data.account_email) : undefined,
     };
   } catch (err: any) {
+    if (err.name === 'AbortError') {
+      return { valid: false, error: '驗證連線逾時，請稍後再試' };
+    }
     return {
       valid: false,
       error: `驗證連線失敗: ${err.message}`,
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -185,6 +193,13 @@ export async function fetchSerpApiReviews(
     };
   } catch (err: any) {
     if (err.name === 'AbortError') {
+      // Preserve reviews gathered from earlier pages instead of discarding everything on timeout
+      if (allReviews.length > 0) {
+        return {
+          reviews: allReviews,
+          total: totalReviewsCount,
+        };
+      }
       throw new SerpApiError('timeout', 'SerpApi 抓取逾時，請稍後重試。');
     }
     if (err instanceof SerpApiError) {
@@ -259,9 +274,13 @@ export function curateSerpApiReviews(
       const d = new Date(rawDate);
       if (!isNaN(d.getTime())) published = d;
     }
+    if (!published) {
+      excluded.missing_date++;
+    }
 
     // Time window filtering (if date is present and valid)
-    if (published && (published < start || published > now)) {
+    const maxFutureSkew = now.getTime() + 5 * 60 * 1000;
+    if (published && (published < start || published.getTime() > maxFutureSkew)) {
       excluded.outside_window++;
       continue;
     }
@@ -272,10 +291,11 @@ export function curateSerpApiReviews(
       continue;
     }
 
+    const publishedIso = published ? published.toISOString() : '';
     const dummyReview = {
       provider_review_id: raw.review_id || raw.id || null,
       author,
-      published_at: published ? published.toISOString() : null,
+      published_at: publishedIso || null,
       text,
     };
     const evId = evidenceId(place.place_id, dummyReview);
@@ -295,7 +315,7 @@ export function curateSerpApiReviews(
         evidence_id: evId,
         provider_review_id: dummyReview.provider_review_id,
         author: displayAuthor,
-        published_at: published ? published.toISOString() : now.toISOString(),
+        published_at: publishedIso,
         rating,
         text,
         is_excerpt: false,
@@ -308,13 +328,30 @@ export function curateSerpApiReviews(
     });
   }
 
-  // Four-tier prioritization (TLDReview Engine)
-  const guides = parsedReviews.filter(r => r.is_local_guide);
-  const critical = parsedReviews.filter(r => !r.is_local_guide && r.item.rating !== null && r.item.rating <= 3.0);
-  const liked = parsedReviews.filter(r => !r.is_local_guide && (r.item.rating === null || r.item.rating > 3.0) && r.likes > 0);
-  const others = parsedReviews.filter(r => !r.is_local_guide && (r.item.rating === null || r.item.rating > 3.0) && r.likes <= 0);
+  // Four-tier prioritization (TLDReview Engine) with stable sorting inside each tier
+  const sortByRelevance = (
+    a: { item: EvidenceItem; likes: number; published: Date | null },
+    b: { item: EvidenceItem; likes: number; published: Date | null }
+  ) => {
+    if (mode === 'low_rating') {
+      const rA = a.item.rating ?? 6;
+      const rB = b.item.rating ?? 6;
+      if (rA !== rB) return rA - rB;
+    }
+    if (b.likes !== a.likes) return b.likes - a.likes;
+    const tA = a.published ? a.published.getTime() : 0;
+    const tB = b.published ? b.published.getTime() : 0;
+    return tB - tA;
+  };
 
-  const prioritized = [...guides, ...critical, ...liked, ...others];
+  const guides = parsedReviews.filter(r => r.is_local_guide).sort(sortByRelevance);
+  const critical = parsedReviews.filter(r => !r.is_local_guide && r.item.rating !== null && r.item.rating <= 3.0).sort(sortByRelevance);
+  const liked = parsedReviews.filter(r => !r.is_local_guide && (r.item.rating === null || r.item.rating > 3.0) && r.likes > 0).sort(sortByRelevance);
+  const others = parsedReviews.filter(r => !r.is_local_guide && (r.item.rating === null || r.item.rating > 3.0) && r.likes <= 0).sort(sortByRelevance);
+
+  const prioritized = mode === 'low_rating'
+    ? [...critical, ...guides, ...liked, ...others]
+    : [...guides, ...critical, ...liked, ...others];
 
   // Clip reviews for LLM prompt budget
   const evidence: EvidenceItem[] = [];
@@ -337,7 +374,10 @@ export function curateSerpApiReviews(
 
     const remaining = maxTotalChars - totalChars;
     if (text.length > remaining) {
-      if (remaining <= 10) break;
+      if (remaining <= 10) {
+        truncated = true;
+        break;
+      }
       text = text.slice(0, Math.max(1, remaining - 1)).trimEnd() + '…';
       isExcerpt = true;
     }

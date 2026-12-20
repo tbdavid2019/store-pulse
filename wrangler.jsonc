@@ -27,7 +27,7 @@
     "STORE_PULSE_EMPTY_CACHE_TTL_SECONDS": "600",
     "STORE_PULSE_CLIENT_RATE_LIMIT": "5",
     "STORE_PULSE_DAILY_MODEL_BUDGET": "100",
-    "STORE_PULSE_API_ORIGINS": "",
+    "STORE_PULSE_API_ORIGINS": "https://storepulse.david888.com,http://localhost:8787,http://127.0.0.1:8787",
     "CLOUDFLARE_ACCOUNT_ID": "379570860738dd1757ba7f67ef2bdffe"
   },
   "observability": {

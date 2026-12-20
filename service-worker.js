@@ -1,8 +1,10 @@
-const CACHE_NAME = 'store-pulse-v12';
+const CACHE_NAME = 'store-pulse-v13';
 const urlsToCache = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/icons/favicon.svg',
+  '/icons/apple-touch-icon.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/og-image.png'
@@ -13,7 +15,7 @@ self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(urlsToCache))
+      .then(cache => Promise.allSettled(urlsToCache.map(url => cache.add(url))))
       .catch(err => {
         console.error('快取安裝失敗:', err);
       })
@@ -27,7 +29,6 @@ self.addEventListener('activate', event => {
       return Promise.all(
         cacheNames.map(cacheName => {
           if (cacheName !== CACHE_NAME) {
-            console.log('正在刪除舊快取:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -36,39 +37,51 @@ self.addEventListener('activate', event => {
   );
 });
 
-// 攔截網路請求：HTML 導航採 Network-First，避免使用者卡在舊快取
+// 攔截網路請求：HTML 導航採 Network-First（統一快取鍵至 /index.html），靜態資源採 Stale-While-Revalidate
 self.addEventListener('fetch', event => {
-  const isSameOrigin = event.request.url.startsWith(self.location.origin);
-  const isApi = new URL(event.request.url).pathname.startsWith('/api/');
-  
-  if (event.request.method === 'GET' && isSameOrigin && !isApi) {
-    const url = new URL(event.request.url);
-    const isNavigationOrHtml = event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+  if (event.request.method !== 'GET') return;
 
-    if (isNavigationOrHtml) {
-      // Network-First：優先從網路取得最新 HTML，若離線才使用快取（支援帶參忽略與 SPA 首頁回退）
-      event.respondWith(
-        fetch(event.request)
-          .then(networkResponse => {
-            if (networkResponse && networkResponse.status === 200) {
-              const responseClone = networkResponse.clone();
-              caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
-            }
-            return networkResponse;
-          })
-          .catch(() =>
-            caches.match(event.request, { ignoreSearch: true })
-              .then(res => res || caches.match('/index.html') || caches.match('/'))
-          )
-      );
-      return;
-    }
-
-    // 靜態資源：Cache-First with Network Fallback
-    event.respondWith(
-      caches.match(event.request, { ignoreSearch: true }).then(response => {
-        return response || fetch(event.request);
-      })
-    );
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch {
+    return;
   }
+
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  const isNavigationOrHtml = event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+
+  if (isNavigationOrHtml) {
+    event.respondWith(
+      fetch(event.request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('/index.html', responseClone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/index.html').then(res => res || caches.match('/')))
+    );
+    return;
+  }
+
+  // 靜態資源：Stale-While-Revalidate（避免長期鎖在舊資源）
+  event.respondWith(
+    caches.match(event.request).then(cachedResponse => {
+      const fetchPromise = fetch(event.request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse);
+
+      return cachedResponse || fetchPromise;
+    })
+  );
 });

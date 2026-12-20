@@ -4,6 +4,39 @@
 
 ---
 
+## [2026-12-21]
+
+### 🛠️ Impeccable + EGM 全面健檢與修復
+
+#### 後端安全、穩定度與契約修正
+- **移除硬編碼 Google Maps API Key**：將 `index.html` 中原本硬編碼的瀏覽器端 Google Maps API Key 遷移至 Cloudflare Worker Secret `GOOGLE_MAPS_API_KEY`，改由新增端點 `GET /api/config` 動態提供（並支援 `localStorage.CUSTOM_GMAPS_KEY` 覆寫），符合全域零硬編碼安全鐵律並通過 Pre-commit 密鑰掃描。
+- **CORS 白名單預設封閉**：`src/index.ts` 移除空白 `STORE_PULSE_API_ORIGINS` 時反射任意 `Origin` / `*` 的行為，改為僅放行白名單並加上 `Vary: Origin`；`wrangler.jsonc` 補齊 `https://storepulse.david888.com` 與本機開發來源。
+- **未知 API 路由防誤回 HTML**：對 unmatched `/api/*` 直接回傳 JSON `404`，不再落入 SPA HTML fallback。
+- **BYOK 安全性與快取修正**：
+  - `src/index.ts` 修復 `computeCacheKey` 讓 `byokModel` 優先於 `env.MODEL_NAME`，避免跨模型快取碰撞；驗證 `X-LLM-Provider` 白名單；未選模型時回傳 `400 missing_model` 而非靜默消耗主站額度。
+  - `src/llm.ts` 將 Gemini API Key 改由 `x-goog-api-key` Header 傳遞（不再寫入 URL query string），不再吞掉 Anthropic `401/403` 錯誤，並相容 OpenAI `o1`/`o3` 推理模型參數（省略 `temperature` / `response_format` 並改用 `developer` role）。
+  - `src/types.ts` 補上選填 `llm_provider` / `llm_key` / `llm_model` 與 `NormalizedPlace.user_ratings_total` 型別，移除未使用的 `Observation.suggested_action`。
+- **SerpApi 快取與排序修正 (`src/serpapi.ts`)**：
+  - 缺漏 `iso_date` 的評論不再偽造 `now.toISOString()`，改以穩定空字串計算 `evidence_id` 並正確累加 `excluded.missing_date`，修復快取命中率與時間視窗污染。
+  - `validateSerpApiKey` 加入 10 秒 `AbortController` 逾時；多頁擷取於後續分頁逾時時保留已抓到的評論。
+  - 4 層排序加入層內穩定排序，`low_rating` 模式優先 1～3 星負評。
+- **儲存與分析引擎強化 (`src/storage.ts`, `src/analysis.ts`, `src/reviews.ts`)**：
+  - KV 預算 Fail-Closed 時回滾該 isolate 的樂觀計數，避免短暫錯誤永久消耗本地額度；IPv6 限流鍵以 `/64` 前綴歸戶。
+  - 清除 `Promise.race` 中殘留的 `setTimeout`；移除 `src/analysis.ts` 硬編碼 `CLOUDFLARE_ACCOUNT_ID` fallback 與原始上游錯誤內文外洩；Cloudflare REST fallback 補上 `response_format: { type: 'json_object' }`；重寫 `extractJsonFromText` 截斷修復狀態機以正確處理字串內括號與跳脫引號。
+  - `/api/serpapi-reviews` 補齊 `null` JSON body 防護與 `mode` / `window_days` 邊界驗證。
+  - `model_not_configured` 回應改以短 TTL（600 秒）快取；`reviews.ts` 允許 5 分鐘內時鐘誤差；修正 `truncated` 旗標邏輯。
+
+#### 前端 UX、無障礙與工藝強化 (`index.html`, `manifest.json`, `service-worker.js`)
+- **修復破圖 SVG 與樣式衝突**：補齊 4 處密碼眼睛圖標缺少的 `M` path 指令；將主分析按鈕改為 `.drawer-analyze-btn`，解除與標題列分享按鈕共用 `.drawer-action-btn` 的樣式覆蓋衝突。
+- **修復狀態與競態缺陷**：新增 `placeMap` 解決 `popstate` 返回時抽屜遺失分店資料；`requestDrawerAnalysis` 加入 `controller` 歸屬檢查、離線偵測與 50 秒逾時；移除搜尋後自動背景呼叫 2 次 SerpApi 的隱形額度消耗；`loadStoreCardSerpReviews` 保存結果至 `placeMap`、保留篩選狀態並加上逾時與世代檢查；`onBYOKProviderChange` 切換提供商時自動重置模型選單，`saveBYOKLLM` 強制先選模型；URL/分享連結統一改用 `currentSearchedQuery`；以 `pushState` 記錄從卡片開啟抽屜讓返回鍵先關閉抽屜。
+- **前端安全加固**：移除行內 `onclick="loadStoreCardSerpReviews(...)"` 改為 `addEventListener`；所有 `querySelector` 中的 `placeId` 套用 `CSS.escape`；`showGmapsErrorNotice` 對 `customMsg` 與 `origin` 跳脫 HTML；`loadGoogleMaps` 對 key 套用 `encodeURIComponent`；BYOK 金鑰僅透過 Header 傳送（移除重複 body 欄位）；修正設定彈窗隱私文案以如實說明 `localStorage` 明文儲存特性。
+- **無障礙與行動版優化**：補齊 Skip Link、`#loader` `role="status"`、抽屜 `<label for>`、設定與篩選 `role="tab"`/`aria-selected`/`role="tabpanel"`、`#openSettingsBtn` `aria-expanded`、`.review-expand-btn` 改為 `<button>`、彈窗/抽屜 Focus Trap、`Escape` 守衛與 `prefers-reduced-motion`；新增搜尋列清除按鈕；行動版 `<=720px` 保留距離徽章、允許地址最多兩行顯示、所有互動按鈕維持 `>=44px` 觸控目標。
+- **效能、主題與 PWA**：移除未使用的 `Material Symbols Outlined` 與 Latin-only `Gen Jyuu Gothic` 字型、清除死 CSS（含 `.review-item.is-low` 左側單邊色條）與未引用的 `style.css`；新增語意色票、`caret-color`、`text-underline-offset`；`rating-badge` 圖示對比提升至 `#b45309`；`manifest.json` 色彩對齊 `#17324d` / `#fff0cc`；`service-worker.js` 升至 `v13`（導航 HTML 統一快取鍵至 `/index.html`，靜態資源改 Stale-While-Revalidate，補齊 `favicon.svg` 與 `apple-touch-icon.png`）。
+- **建置與文件同步**：`scripts/build.js` 停止將內部 `CHANGELOG.md` 複製至 `public/`；同步更新 `README.md`、`llms.txt`、`llms-full.txt` 與 `CHANGELOG.md`，並修正先前不實描述與本機 `file://` 連結。
+- **測試擴充**：新增 7 項回歸測試（CORS 拒絶、未知 `/api/*` 404、`serpapi-reviews` 邊界、無日期評論快取指紋、`low_rating` 排序、BYOK 缺模型阻擋、KV 預算回滾、截斷 JSON 修復）。
+
+---
+
 ## [2026-10-22]
 
 ### 🔗 搜尋與分店直達路由 (Deep Linking & URL State Routing)
@@ -33,7 +66,7 @@
   - 具備 ARIA live (`role="status"`, `aria-live="polite"`) 與剪貼簿優雅降級容錯（fallback prompt）。
 
 ### 🧪 單元測試覆蓋 (Unit Testing)
-- 新增 [`tests/url-routing.test.mjs`](file:///Users/david/Documents/git/tbdavid2019/store-pulse/tests/url-routing.test.mjs)，包含 URL 解析、純 `place_id` 直達、單/雙引號與特殊字元（如 `McDonald's`、`&`、`+`）、狀態更新組裝與分享連結產生的完整自動化測試，全套測試擴展至 27 項全面通過。
+- 新增 `tests/url-routing.test.mjs`，包含 URL 解析、純 `place_id` 直達、單/雙引號與特殊字元（如 `McDonald's`、`&`、`+`）、狀態更新組裝與分享連結產生的完整自動化測試，全套測試擴展至 27 項全面通過。
 
 ---
 
@@ -41,14 +74,13 @@
 
 ### 🧠 自備 AI 模型金鑰 (BYOK LLM Hub & Get Model List)
 - **支援 5 大主流 AI 提供商**：使用者可於設定中填入個人的 API Key，直接使用 Google Gemini、Groq、OpenAI / ChatGPT、xAI Grok 或 Anthropic Claude，自由選用喜愛的大語言模型且不佔用站點每日配額。
-- **動態取得模型清單 (Get Model List)**：填寫金鑰後點擊一鍵查詢，由後端安全端點 [`/api/llm-models`](file:///Users/david/Documents/git/tbdavid2019/store-pulse/src/index.ts) 代理查詢官方 API，即時動態抓取該金鑰支援的所有模型選單（如 Gemini 2.5 Flash / Pro、Llama 3.3 70B、GPT-4o、Claude 3.5 Sonnet 等）。
-- **零知識儲存安全性**：AI 金鑰純存放於客戶端 `localStorage`，伺服器記憶體完成推論轉發後即時銷毀，絕不持久化儲存。
+- **動態取得模型清單 (Get Model List)**：填寫金鑰後點擊一鍵查詢，由後端安全端點 `/api/llm-models` 代理查詢官方 API，即時動態抓取該金鑰支援的所有模型選單（如 Gemini 2.5 Flash / Pro、Llama 3.3 70B、GPT-4o、Claude 3.5 Sonnet 等）。
+- **本機儲存與不落地轉發**：AI 金鑰存放於客戶端 `localStorage`，後端轉發後不持久化儲存。
 
 ### ⚡ SerpApi 自備金鑰深度爬蟲 (BYOK Deep Review Extraction)
 - **突破 Places API 5 則評論上限**：提供雙軌制資料擷取架構。未填寫金鑰時維持完全免費的 Google Places API（5 則即時精選）；填寫個人 SerpApi Key 時自動啟用多頁游標翻頁（`next_page_token`）升級至 `~25 則深度地圖爬蟲`。
 - **首頁店家卡片直接載入 ~25 則深度評論**：
-  - 店家卡片標題處新增 `[⚡ 載入 ~25 則深度評論]` 按鈕，點擊即時發送 [`/api/serpapi-reviews`](file:///Users/david/Documents/git/tbdavid2019/store-pulse/src/index.ts) 擷取並就地展開所有深度評論與負評標籤。
-  - 搜尋店家時，系統自動為搜尋結果前 2 間分店自動載入深度評論，告別死板的 5 則限制。
+  - 店家卡片標題處新增 `[載入 ~25 則深度評論]` 按鈕，點擊即時發送 `/api/serpapi-reviews` 擷取並就地展開所有深度評論與負評標籤。
   - 當開啟右側分析抽屜時，亦同步連動將所有萃取的真實佐證評論即時回繪至首頁卡片。
 - **4 階加權萃取演算法 (TLDReview 4-Tier Curation)**：
   - 第一優先：在地嚮導（Local Guides）與高等級認證評論者。
@@ -76,10 +108,10 @@
 
 ### ⚡ AI 模型推論與穩定度 (AI Resilience & Performance)
 - **45 秒推論逾時寬限**：分析請求逾時寬限由 25 秒拉長至 45 秒，避免尖峰期模型推論超時中斷。
-- **22 秒智慧快速備援 (Smart Fallback)**：當首選模型 `@cf/openai/gpt-oss-20b` 延遲超過 22 秒時，自動切換至低延遲模型 `@cf/meta/llama-3.3-70b-instruct-fp8-fast` 完成分析。
-- **徹底移除改善建議 (Drop `suggested_action`)**：從 System Prompt、JSON Schema、資料型別與前端 UI 全面移除「避雷建議 / 改善方針」等冗長陳腔濫調，100% 聚焦於消費者最在乎的真實發現（`finding`）。
+- **非逾時錯誤快速備援 (Fallback)**：當首選模型 `@cf/openai/gpt-oss-20b` 發生非逾時錯誤（如解析失敗或無可用觀察）時，自動切換至 `@cf/meta/llama-3.3-70b-instruct-fp8-fast` 重試（逾時直接回報 `model_timeout`）。
+- **徹底移除改善建議 (Drop `suggested_action`)**：從 System Prompt、JSON Schema、資料型別（已於 2026-12-21 一併清理 `src/types.ts`）與前端 UI 全面移除「避雷建議 / 改善方針」，聚焦真實發現（`finding`）。
 - **嚴格全繁體中文輸出 (`zh-TW`)**：在 System Prompt 與 Schema 強制限制輸出為台灣繁體中文，徹底消除混雜英文或簡體中文詞彙的情況。
-- **分析快取升級 v5**：因應 Schema 欄位精簡與語言鎖定，更新 KV / 記憶體快取版本至 `v5`。
+- **分析快取升級**：快取版本號已隨迭代推進至預設 `v8`（`STORE_PULSE_ANALYSIS_VERSION`），並綁定 `evidenceFingerprint` SHA-256 雜湊防污染。
 
 ### 🎨 介面與閱讀體驗 (UX & Interface Refinements)
 - **品牌 Logo 點擊回首頁與即時狀態重置**：將頂部導航列與頁尾的品牌 Logo 重構為標準語意連結（`<a href="/">`），點擊後即刻一鍵重置搜尋關鍵字、清空分店卡片至初始導引狀態、清除地圖標記、關閉所有滑出抽屜與設定彈窗，並平滑滾動至頁面頂部自動聚焦搜尋輸入框；同時支援中鍵、CMD、CTRL 與 Shift 點擊另開新分頁。

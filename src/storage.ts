@@ -116,6 +116,7 @@ export class StorageManager {
         return true;
       } catch (err) {
         console.warn('KV rate limit access error, falling back to local memory:', err);
+        // Keep the optimistic L1 increment only for in-memory fallback
       }
     }
 
@@ -158,6 +159,8 @@ export class StorageManager {
         memoryBudget.set(day, nextCount);
         return true;
       } catch (err) {
+        // Roll back optimistic local increment so transient KV errors don't permanently burn isolate budget
+        memoryBudget.set(day, memCount);
         // Fail-Closed: If KV is bound but encounters storage failure, block model execution
         // to strictly prevent unmetered cost overruns!
         console.error('Critical: KV budget access failed, failing closed to prevent cost overrun:', err);

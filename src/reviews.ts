@@ -161,7 +161,8 @@ export function normalizeEvidence(
     }
     seenKeys.add(reviewKey);
 
-    if (published < start || published > now) {
+    const maxFutureSkew = now.getTime() + 5 * 60 * 1000;
+    if (published < start || published.getTime() > maxFutureSkew) {
       excluded.outside_window++;
       continue;
     }

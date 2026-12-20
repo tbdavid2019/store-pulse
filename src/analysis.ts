@@ -8,8 +8,6 @@ export class SummaryError extends Error {
   }
 }
 
-const CATEGORIES = new Set(['service', 'wait_time', 'product_quality', 'environment', 'price'] as const);
-
 export interface SummarizeResult {
   summary: { observations: Observation[] } | null;
   usage: {
@@ -196,8 +194,8 @@ export async function summarize(
     return parseModelObservations(rawData, evidence, modelName || (isGeminiNative ? 'gemini-2.5-flash' : 'custom_model'));
   }
 
-  // 2. Cloudflare Workers AI (Binding env.AI or direct REST API for DAVID江江江)
-  const cfAccountId = env.CLOUDFLARE_ACCOUNT_ID?.trim() || '379570860738dd1757ba7f67ef2bdffe';
+  // 2. Cloudflare Workers AI (Binding env.AI or direct REST API)
+  const cfAccountId = env.CLOUDFLARE_ACCOUNT_ID?.trim() || '';
   const cfApiToken = env.CLOUDFLARE_API_TOKEN?.trim() || '';
 
   if (env.AI || (cfAccountId && cfApiToken)) {
@@ -235,10 +233,15 @@ export async function summarize(
             response_format: { type: 'json_object' },
             max_tokens: 1024,
           });
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new SummaryError('model_timeout')), perModelTimeoutMs)
-          );
-          raw = await Promise.race([runPromise, timeoutPromise]);
+          let timeoutId: ReturnType<typeof setTimeout> | undefined;
+          const timeoutPromise = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new SummaryError('model_timeout')), perModelTimeoutMs);
+          });
+          try {
+            raw = await Promise.race([runPromise, timeoutPromise]);
+          } finally {
+            if (timeoutId !== undefined) clearTimeout(timeoutId);
+          }
         } else {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), perModelTimeoutMs);
@@ -260,14 +263,14 @@ export async function summarize(
                     content: userInstruction,
                   },
                 ],
+                response_format: { type: 'json_object' },
                 max_tokens: 1024,
               }),
               signal: controller.signal,
             });
 
             if (!res.ok) {
-              const errBody = await res.text().catch(() => '');
-              throw new SummaryError(`cf_ai_http_${res.status}_${errBody.slice(0, 80)}`);
+              throw new SummaryError(`cf_ai_http_${res.status}`);
             }
             const resJson = (await res.json()) as any;
             raw =
@@ -368,13 +371,35 @@ export function extractJsonFromText(text: string): any {
   // 6. Handle truncated JSON (e.g. unclosed open braces/brackets from max token cutoff)
   if (firstBrace !== -1) {
     let attempt = cleaned.slice(firstBrace).replace(/,\s*$/, '');
-    // If truncated mid-string, close the open quote before closing brackets
-    const quotes = (attempt.match(/(?<!\\)"/g) || []).length;
-    if (quotes % 2 !== 0) attempt += '"';
-    const openBraces = (attempt.match(/{/g) || []).length - (attempt.match(/}/g) || []).length;
-    const openBrackets = (attempt.match(/\[/g) || []).length - (attempt.match(/]/g) || []).length;
-    if (openBrackets > 0) attempt += ']'.repeat(openBrackets);
-    if (openBraces > 0) attempt += '}'.repeat(openBraces);
+    let inString = false;
+    let escaped = false;
+    const stack: string[] = [];
+    for (let i = 0; i < attempt.length; i++) {
+      const ch = attempt[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (inString) {
+        if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === '{') {
+        stack.push('}');
+      } else if (ch === '[') {
+        stack.push(']');
+      } else if ((ch === '}' || ch === ']') && stack.length > 0 && stack[stack.length - 1] === ch) {
+        stack.pop();
+      }
+    }
+    if (inString) attempt += '"';
+    attempt = attempt.replace(/,\s*$/, '');
+    while (stack.length > 0) {
+      attempt += stack.pop();
+    }
     try {
       return JSON.parse(attempt.replace(/,\s*([}\]])/g, '$1'));
     } catch {}
@@ -421,7 +446,6 @@ export function parseModelObservations(raw: unknown, evidence: EvidenceItem[], m
   }
 
   const validIds = new Set(evidence.map(item => item.evidence_id));
-  const fallbackId = evidence[0]?.evidence_id;
   const observations: Observation[] = [];
 
   const CATEGORY_MAP: Record<string, 'service' | 'wait_time' | 'product_quality' | 'environment' | 'price'> = {

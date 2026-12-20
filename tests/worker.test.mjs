@@ -203,14 +203,34 @@ test('Worker Fetch Handler - /api/health', async () => {
   assert.equal(data.analysis_enabled, true);
 });
 
+test('Worker Fetch Handler - /api/config returns configured Maps key', async () => {
+  const req = new Request('http://localhost:8787/api/config');
+  const res = await worker.fetch(req, { GOOGLE_MAPS_API_KEY: 'test-maps-placeholder' }, {});
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.google_maps_api_key, 'test-maps-placeholder');
+
+  const reqPost = new Request('http://localhost:8787/api/config', { method: 'POST' });
+  const resPost = await worker.fetch(reqPost, {}, {});
+  assert.equal(resPost.status, 405);
+});
+
 test('Worker Fetch Handler - CORS preflight', async () => {
-  const req = new Request('http://localhost:8787/api/health', {
+  const reqAllowed = new Request('http://localhost:8787/api/health', {
     method: 'OPTIONS',
     headers: { Origin: 'https://example.com' },
   });
-  const res = await worker.fetch(req, {}, {});
-  assert.equal(res.status, 204);
-  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
+  const resAllowed = await worker.fetch(reqAllowed, { STORE_PULSE_API_ORIGINS: 'https://example.com' }, {});
+  assert.equal(resAllowed.status, 204);
+  assert.equal(resAllowed.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
+
+  const reqDenied = new Request('http://localhost:8787/api/health', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://evil.example' },
+  });
+  const resDenied = await worker.fetch(reqDenied, {}, {});
+  assert.equal(resDenied.status, 204);
+  assert.equal(resDenied.headers.get('Access-Control-Allow-Origin'), null);
 });
 
 test('Worker Fetch Handler - /api/review-analysis validation', async () => {
@@ -281,7 +301,7 @@ test('parseModelObservations - parses valid observations and filters invalid cat
       { category: 'price', finding: '無效證據ID', evidence_ids: ['ev_999'] },
     ],
   };
-  const result = parseModelObservations(raw, evidence, 'gemini-3.8-flash');
+  const result = parseModelObservations(raw, evidence, 'gemini-2.5-flash');
   assert.equal(result.summary.observations.length, 1);
   assert.equal(result.summary.observations[0].category, 'service');
   assert.equal(result.summary.observations[0].finding, '服務態度良好');
@@ -765,4 +785,114 @@ test('Worker Fetch Handler - /api/llm-models rate limit', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('Worker Fetch Handler - unknown /api/* returns JSON 404 instead of SPA fallback', async () => {
+  const mockAssets = {
+    async fetch() {
+      return new Response('<html>SPA</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    },
+  };
+  const req = new Request('http://localhost:8787/api/does-not-exist');
+  const res = await worker.fetch(req, { ASSETS: mockAssets }, {});
+  assert.equal(res.status, 404);
+  const data = await res.json();
+  assert.equal(data.status, 'not_found');
+});
+
+test('Worker Fetch Handler - /api/serpapi-reviews handles null body and invalid window_days safely', async () => {
+  const reqNull = new Request('http://localhost:8787/api/serpapi-reviews', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-SerpApi-Key': 'k' },
+    body: 'null',
+  });
+  const resNull = await worker.fetch(reqNull, {}, {});
+  assert.equal(resNull.status, 400);
+
+  const reqBadWin = new Request('http://localhost:8787/api/serpapi-reviews', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-SerpApi-Key': 'k' },
+    body: JSON.stringify({ place_id: 'abc', window_days: 'not-a-number' }),
+  });
+  const resBadWin = await worker.fetch(reqBadWin, {}, {});
+  assert.equal(resBadWin.status, 422);
+});
+
+test('curateSerpApiReviews - undated reviews keep deterministic empty published_at and increment missing_date', () => {
+  const place = {
+    place_id: 'p_undated',
+    name: '測試店',
+    address: '台北市',
+    rating: 4.0,
+    source_url: 'https://maps.google.com/?cid=1',
+  };
+  const raw = [{ author: 'A', rating: 2, snippet: '等很久' }];
+  const r1 = curateSerpApiReviews(raw, place, 'recent', 90, { nowDate: new Date('2026-10-01T00:00:00Z') });
+  const r2 = curateSerpApiReviews(raw, place, 'recent', 90, { nowDate: new Date('2026-10-02T00:00:00Z') });
+  assert.equal(r1.evidence[0].published_at, '');
+  assert.equal(r1.evidence[0].evidence_id, r2.evidence[0].evidence_id);
+  assert.equal(r1.sampling.excluded.missing_date, 1);
+});
+
+test('curateSerpApiReviews - low_rating mode prioritizes critical reviews over high-star Local Guides', () => {
+  const place = {
+    place_id: 'p_low',
+    name: '測試店',
+    address: '台北市',
+    rating: 3.5,
+    source_url: 'https://maps.google.com/?cid=1',
+  };
+  const raw = [
+    { author: 'Guide 5', user: { name: 'Guide 5', local_guide: true }, rating: 5, snippet: '不錯', iso_date: '2026-10-19T00:00:00Z' },
+    { author: 'Angry 1', user: { name: 'Angry 1', local_guide: false }, rating: 1, snippet: '極糟', iso_date: '2026-10-19T00:00:00Z' },
+  ];
+  const res = curateSerpApiReviews(raw, place, 'low_rating', 90, { nowDate: new Date('2026-10-20T00:00:00Z') });
+  assert.equal(res.evidence.length, 1);
+  assert.ok(res.evidence[0].author.includes('Angry 1'));
+});
+
+test('Worker Fetch Handler - BYOK without model returns 400 instead of silently using host quota', async () => {
+  const req = new Request('http://localhost:8787/api/review-analysis', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-LLM-Provider': 'gemini',
+      'X-LLM-Key': 'test-key',
+      'cf-connecting-ip': 'byok-nomodel-ip',
+    },
+    body: JSON.stringify({
+      place_id: 'p1',
+      place: { place_id: 'p1', name: 'A' },
+      reviews: [{ author_name: 'U', text: '還行', rating: 4, time: Math.floor(Date.now() / 1000) - 60 }],
+    }),
+  });
+  const res = await worker.fetch(req, {}, {});
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.equal(data.status, 'missing_model');
+});
+
+test('StorageManager - rolls back optimistic isolate budget when KV fails closed', async () => {
+  _resetStorageMemoryForTest();
+  let shouldFail = true;
+  const flakyKV = {
+    async get() {
+      if (shouldFail) throw new Error('transient kv error');
+      return '0';
+    },
+    async put() {},
+  };
+  const storage = new StorageManager({ STORE_PULSE_KV: flakyKV });
+  const d = new Date('2026-12-21T00:00:00Z');
+  assert.equal(await storage.reserveDaily(1, d), false);
+  shouldFail = false;
+  assert.equal(await storage.reserveDaily(1, d), true);
+});
+
+test('extractJsonFromText - repairs truncated JSON with braces inside strings and escaped quotes', async () => {
+  const { extractJsonFromText } = await import('../src/analysis.ts');
+  const truncated = '{"observations":[{"category":"service","finding":"店員說 \\"沒貨{明天再來}\\" 態度不好","evidence_ids":["ev_1"';
+  const parsed = extractJsonFromText(truncated);
+  assert.equal(parsed.observations[0].category, 'service');
+  assert.ok(parsed.observations[0].finding.includes('沒貨'));
 });

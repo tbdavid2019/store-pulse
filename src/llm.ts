@@ -37,10 +37,13 @@ export async function fetchProviderModels(
 
   try {
     if (provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models';
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'x-goog-api-key': key,
+        },
       });
       const data: any = await res.json().catch(() => null);
       if (!res.ok || data?.error) {
@@ -157,31 +160,31 @@ export async function fetchProviderModels(
     }
 
     if (provider === 'anthropic') {
-      try {
-        const res = await fetch('https://api.anthropic.com/v1/models', {
-          signal: controller.signal,
-          headers: {
-            'x-api-key': key,
-            'anthropic-version': '2023-06-01',
-            Accept: 'application/json',
-          },
-        });
-        const data: any = await res.json().catch(() => null);
-        if (res.ok && Array.isArray(data?.data) && data.data.length > 0) {
-          return data.data.map((m: any) => ({
-            id: m.id,
-            name: m.display_name ? `${m.display_name} (${m.id})` : m.id,
-            provider,
-          }));
+      const res = await fetch('https://api.anthropic.com/v1/models', {
+        signal: controller.signal,
+        headers: {
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          Accept: 'application/json',
+        },
+      });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok || data?.error) {
+        if (res.status === 401 || res.status === 403) {
+          throw new LLMError('invalid_key', data?.error?.message || `Anthropic API 金鑰驗證失敗 (${res.status})`);
         }
-      } catch (_) {
-        // Fall back to well-known Anthropic models if /v1/models is restricted
+        throw new LLMError('api_error', data?.error?.message || `Anthropic API 回傳錯誤 (${res.status})`);
       }
-
+      if (Array.isArray(data?.data) && data.data.length > 0) {
+        return data.data.map((m: any) => ({
+          id: m.id,
+          name: m.display_name ? `${m.display_name} (${m.id})` : m.id,
+          provider,
+        }));
+      }
       return [
-        { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet (最強推理)', provider },
-        { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku (極速回應)', provider },
-        { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus (旗艦巨型模型)', provider },
+        { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4', provider },
+        { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku', provider },
       ];
     }
 
@@ -216,11 +219,14 @@ export async function executeBYOKChat(
 
   try {
     if (provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key,
+        },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: systemPrompt }],
@@ -252,6 +258,24 @@ export async function executeBYOKChat(
       };
       const endpoint = endpointMap[provider];
 
+      const isReasoningModel = provider === 'openai' && /^(o1|o3)(-|$)/i.test(model);
+      const reqBody: Record<string, unknown> = {
+        model,
+        messages: isReasoningModel
+          ? [
+              { role: 'developer', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ]
+          : [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+      };
+      if (!isReasoningModel) {
+        reqBody.response_format = { type: 'json_object' };
+        reqBody.temperature = 0.2;
+      }
+
       const res = await fetch(endpoint, {
         method: 'POST',
         signal: controller.signal,
@@ -259,15 +283,7 @@ export async function executeBYOKChat(
           'Content-Type': 'application/json',
           Authorization: `Bearer ${key}`,
         },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          response_format: { type: 'json_object' },
-          temperature: 0.2,
-        }),
+        body: JSON.stringify(reqBody),
       });
 
       const data: any = await res.json().catch(() => null);

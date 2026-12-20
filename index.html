@@ -59,20 +59,12 @@
   }
   </script>
   
-  <!-- Fonts: JetBrains Mono & Noto Sans TC / Gen Jyuu Gothic, Outfit & Google Material Symbols -->
+  <!-- Fonts: JetBrains Mono, Noto Sans TC & Outfit -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 
   <style>
-    @font-face {
-      font-family: "Gen Jyuu Gothic";
-      src:
-        local("Gen Jyuu Gothic"),
-        local("源柔黑體"),
-        url("https://cdn.jsdelivr.net/npm/@fontsource/genjyuu-gothic/files/genjyuu-gothic-latin-400-normal.woff2") format("woff2");
-      font-display: swap;
-    }
 
     :root {
       /* 2md.aiurl.tw Editorial Palette */
@@ -100,12 +92,21 @@
       --text-muted: #655a43;
       --input-bg: #fffefa;
       --input-border: #6b5b38;
+      --danger: #dc2626;
+      --danger-ink: #991b1b;
+      --danger-bg: #fee2e2;
+      --danger-border: #ef4444;
+      --success: #10b981;
+      --success-ink: #065f46;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning-ink: #b45309;
       
       --radius-sm: 8px;
       --radius: 16px;
       --radius-lg: 20px;
       
-      --font-sans: "Gen Jyuu Gothic", "源柔黑體", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --font-display: "Outfit", var(--font-sans);
     }
@@ -153,11 +154,48 @@
       line-height: 1.7;
       background: var(--bg);
       color: var(--text);
+      caret-color: var(--deep-blue);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       display: flex;
       flex-direction: column;
       min-height: 100vh;
+    }
+
+    a {
+      text-underline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 2000;
+      padding: 10px 18px;
+      background: var(--deep-blue);
+      color: var(--warm-cream);
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 0 0 var(--radius-sm) 0;
+    }
+    .skip-link:focus {
+      left: 0;
+      outline: 3px solid var(--saffron);
+      outline-offset: -3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .spinner {
+        animation: none !important;
+        border-top-color: var(--deep-blue);
+        opacity: 0.75;
+      }
     }
 
     /* Header: 2md.aiurl.tw brand presentation */
@@ -276,7 +314,7 @@
     .search-input-wrapper input {
       width: 100%;
       height: 54px;
-      padding: 0 20px 0 54px;
+      padding: 0 46px 0 54px;
       font-family: var(--font-sans);
       font-size: 1.15rem;
       font-weight: 500;
@@ -287,6 +325,32 @@
       outline: none;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .search-clear-btn:hover {
+      background: var(--saffron-light);
+      color: var(--deep-blue);
+    }
+    .search-clear-btn:focus-visible {
+      outline: 2px solid var(--deep-blue);
+      outline-offset: 1px;
     }
 
     .search-input-wrapper input:focus {
@@ -501,7 +565,7 @@
     }
 
     .rating-badge svg {
-      color: #d97706;
+      color: var(--warning-ink);
       flex-shrink: 0;
     }
 
@@ -558,66 +622,6 @@
       color: var(--clay);
     }
 
-    /* Reviews Section (Flattened - no nested card borders) */
-    .reviews-section {
-      margin-top: 1.1rem;
-      border-top: 1.5px solid var(--card-border-subtle);
-      padding-top: 1rem;
-      flex: 1;
-    }
-
-    .reviews-header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 0.8rem;
-    }
-
-    .reviews-header-title {
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--deep-blue);
-      letter-spacing: 0.02em;
-    }
-
-    .reviews-header-count {
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .reviews-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      max-height: 380px;
-      overflow-y: auto;
-      padding-right: 5px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .review-item {
-      font-size: 1.05rem;
-      line-height: 1.7;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--card-border-subtle);
-      color: var(--text);
-    }
-
-    .review-item:last-child {
-      border-bottom: none;
-    }
-
-    .review-item.is-low {
-      border-left: 3.5px solid var(--clay);
-      padding-left: 12px;
-      margin: 4px 0;
-      background: rgba(169, 71, 29, 0.05);
-      border-radius: 0 6px 6px 0;
-    }
-
     .review-author-row {
       display: flex;
       align-items: center;
@@ -668,19 +672,19 @@
     }
 
     .rating-pill-high svg {
-      color: #d97706;
+      color: var(--warning-ink);
       flex-shrink: 0;
     }
 
     .rating-pill-low {
-      color: #991b1b;
-      background: #fee2e2;
-      border: 1.5px solid #ef4444;
+      color: var(--danger-ink);
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger-border);
       font-weight: 800;
     }
 
     .rating-pill-low svg {
-      color: #dc2626;
+      color: var(--danger);
       flex-shrink: 0;
     }
 
@@ -691,16 +695,16 @@
       font-family: var(--font-mono);
       font-size: 0.88rem;
       font-weight: 800;
-      color: #991b1b;
-      background: #fee2e2;
-      border: 1.5px solid #ef4444;
+      color: var(--danger-ink);
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger-border);
       border-radius: var(--radius-sm);
       padding: 3px 9px;
       box-shadow: 0 1px 3px rgba(239, 68, 68, 0.15);
     }
 
     .badge-negative-summary svg {
-      color: #dc2626;
+      color: var(--danger);
       flex-shrink: 0;
     }
 
@@ -711,9 +715,9 @@
       font-family: var(--font-mono);
       font-size: 0.88rem;
       font-weight: 700;
-      color: #065f46;
+      color: var(--success-ink);
       background: #d1fae5;
-      border: 1.5px solid #10b981;
+      border: 1.5px solid var(--success);
       border-radius: var(--radius-sm);
       padding: 3px 9px;
     }
@@ -904,18 +908,28 @@
     }
 
     .review-expand-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
       color: var(--deep-blue);
       font-weight: 700;
       font-size: 0.88rem;
       cursor: pointer;
       text-decoration: underline;
+      text-underline-offset: 3px;
       margin-left: 6px;
       display: inline-block;
-      user-select: none;
     }
 
     .review-expand-btn:hover {
-      color: #dc2626;
+      color: var(--danger);
+    }
+
+    .review-expand-btn:focus-visible {
+      outline: 2px solid var(--deep-blue);
+      outline-offset: 2px;
+      border-radius: 3px;
     }
 
     /* Store Card Open Drawer Button */
@@ -1176,7 +1190,7 @@
       outline-offset: 1px;
     }
 
-    .drawer-action-btn {
+    .drawer-analyze-btn {
       height: 46px;
       padding: 0 24px;
       background: var(--deep-blue);
@@ -1195,14 +1209,19 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
     }
 
-    .drawer-action-btn:hover {
+    .drawer-analyze-btn:hover {
       background: var(--primary);
       border-color: var(--deep-blue);
       color: var(--ink);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
     }
 
-    .drawer-action-btn:disabled {
+    .drawer-analyze-btn:focus-visible {
+      outline: 2px solid var(--deep-blue);
+      outline-offset: 2px;
+    }
+
+    .drawer-analyze-btn:disabled {
       opacity: 0.65;
       cursor: wait;
     }
@@ -1825,33 +1844,15 @@
       flex-shrink: 0;
       fill: currentColor;
     }
-    .material-symbols-outlined {
-      font-family: 'Material Symbols Outlined';
-      font-weight: normal;
-      font-style: normal;
-      font-size: 20px;
-      line-height: 1;
-      display: inline-block;
-      text-transform: none;
-      letter-spacing: normal;
-      word-wrap: normal;
-      white-space: nowrap;
-      direction: ltr;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-      -moz-osx-font-smoothing: grayscale;
-      font-feature-settings: 'liga';
-      vertical-align: middle;
-    }
     .header-mode-badge.mode-places {
       background: var(--saffron-light);
       border: 1px solid var(--card-border);
       color: var(--text);
     }
     .header-mode-badge.mode-serpapi {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-ink);
     }
 
     /* Settings Modal (BYOK) */
@@ -1877,7 +1878,7 @@
       left: 50%;
       transform: translate(-50%, -48%) scale(0.96);
       width: min(620px, calc(100% - 32px));
-      max-height: calc(100vh - 64px);
+      max-height: calc(100dvh - 64px);
       background: var(--warm-cream);
       border: 2px solid var(--card-border);
       border-radius: var(--radius);
@@ -2457,7 +2458,7 @@
       }
 
       .filter-pill {
-        min-height: 42px;
+        min-height: 44px;
         justify-content: center;
         padding: 7px 9px;
         font-size: 0.78rem;
@@ -2465,7 +2466,7 @@
 
       .btn-load-card-serp {
         width: 100%;
-        min-height: 42px;
+        min-height: 44px;
         justify-content: center;
         margin-left: 0;
         padding: 7px 10px;
@@ -2510,10 +2511,8 @@
         min-height: 28px;
         gap: 5px;
         margin: 0 106px 3px 0;
-        overflow: hidden;
+        flex-wrap: wrap;
       }
-
-      .drawer-badge-row #drawerDistance { display: none !important; }
 
       .drawer-badge-row .rating-badge,
       .drawer-badge-row .distance-badge {
@@ -2540,21 +2539,23 @@
       }
 
       .drawer-address {
+        align-items: flex-start;
         gap: 4px;
-        margin-top: 2px;
-        font-size: 0.76rem;
-        line-height: 1.3;
-        white-space: nowrap;
-        overflow: hidden;
+        margin-top: 4px;
+        font-size: 0.8rem;
+        line-height: 1.35;
+        padding-right: 12px;
       }
 
-      .drawer-address svg { width: 14px; height: 14px; }
+      .drawer-address svg { width: 14px; height: 14px; margin-top: 2px; }
 
       .drawer-address a {
         min-width: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        word-break: break-word;
       }
 
       .drawer-header-actions {
@@ -2648,11 +2649,15 @@
         flex: 0 0 44px;
       }
 
-      .drawer-controls-bar > .drawer-action-btn {
+      .drawer-controls-bar > .drawer-analyze-btn {
         width: 100%;
         min-height: 48px;
         justify-content: center;
         margin: 0;
+      }
+
+      .btn-share-store {
+        min-height: 44px;
       }
 
       .settings-modal {
@@ -2803,6 +2808,7 @@
   </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">跳至主要內容</a>
   <header class="hero-header">
     <div class="header-inner">
       <a href="/" class="brand-row" onclick="resetToHome(event)" aria-label="Store Pulse 首頁 - 回到搜尋首頁">
@@ -2821,21 +2827,21 @@
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
             <circle cx="12" cy="12" r="3"/>
           </svg>
-          <span class="settings-pill-text">設定 (BYOK)</span>
+          <span class="settings-pill-text">進階設定</span>
           <span id="headerModeBadge" class="header-mode-badge mode-places">5 則精選</span>
         </button>
       </div>
     </div>
   </header>
 
-  <div id="loader" class="loader-overlay" style="display: none;">
+  <div id="loader" class="loader-overlay" role="status" aria-live="polite" style="display: none;">
     <div class="loader-content">
-      <div class="spinner"></div>
+      <div class="spinner" aria-hidden="true"></div>
       <p>正在搜尋分店評價，請稍候...</p>
     </div>
   </div>
 
-  <main class="main-layout">
+  <main id="main-content" class="main-layout">
     <div class="search-panel">
       <form id="searchForm" onsubmit="event.preventDefault(); searchStores();" class="search-form">
         <div class="search-input-wrapper">
@@ -2845,7 +2851,10 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
           </span>
-          <input id="searchQuery" type="text" placeholder="輸入品牌或店名（例：麥當勞、藏壽司、星巴克）" aria-label="搜尋店家名稱">
+          <input id="searchQuery" type="text" placeholder="輸入品牌或店名（例：麥當勞、藏壽司、星巴克）" aria-label="搜尋店家名稱" oninput="toggleSearchClearBtn()">
+          <button type="button" id="searchClearBtn" class="search-clear-btn" onclick="clearSearchInput()" aria-label="清除搜尋關鍵字" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <button class="btn-search" type="submit">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2953,14 +2962,14 @@
       <div class="drawer-controls-bar">
         <div class="drawer-controls-group">
           <div class="drawer-field">
-            <label class="drawer-field-label">分析模式</label>
+            <label for="drawerAnalysisMode" class="drawer-field-label">分析模式</label>
             <select id="drawerAnalysisMode" class="drawer-select">
               <option value="recent">近期評論</option>
               <option value="low_rating">低分評論（3 星以下）</option>
             </select>
           </div>
           <div class="drawer-field">
-            <label class="drawer-field-label">分析期間</label>
+            <label for="drawerAnalysisWindow" class="drawer-field-label">分析期間</label>
             <select id="drawerAnalysisWindow" class="drawer-select">
               <option value="3650" selected>全部評論（不限時間）</option>
               <option value="90">近 90 天</option>
@@ -2970,7 +2979,7 @@
             </select>
           </div>
         </div>
-        <button type="button" id="drawerAnalyzeBtn" class="drawer-action-btn" onclick="triggerDrawerAnalysis()">
+        <button type="button" id="drawerAnalyzeBtn" class="drawer-analyze-btn" onclick="triggerDrawerAnalysis()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
           </svg>
@@ -3019,19 +3028,19 @@
 
     <div class="settings-modal-body">
       <!-- Tabs Navigation -->
-      <div class="settings-nav-tabs" role="tablist">
-        <button type="button" id="tabSerpApi" class="settings-tab-btn active" onclick="switchSettingsTab('serpapi')">
+      <div class="settings-nav-tabs" role="tablist" aria-label="設定類別">
+        <button type="button" id="tabSerpApi" role="tab" aria-selected="true" aria-controls="panelSerpApi" class="settings-tab-btn active" onclick="switchSettingsTab('serpapi')">
           <svg class="g-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2q3.65 0 6.388 2.288t3.412 5.737h-2.05q-.475-1.825-1.713-3.262T15 4.6V5q0 .825-.587 1.413T13 7h-2v2q0 .425-.288.713T10 10H8v2h2v3H9l-4.8-4.8q-.075.45-.137.9T4 12q0 3.275 2.3 5.625T12 20zm9.1-.5l-3.2-3.2q-.525.3-1.125.5T15.5 19q-1.875 0-3.187-1.312T11 14.5t1.313-3.187T15.5 10t3.188 1.313T20 14.5q0 .675-.2 1.275t-.5 1.125l3.2 3.2zm-3.825-5.225Q18 15.55 18 14.5t-.725-1.775T15.5 12t-1.775.725T13 14.5t.725 1.775T15.5 17t1.775-.725"/></svg>
           <span>地圖爬蟲 (SerpApi)</span>
         </button>
-        <button type="button" id="tabLLM" class="settings-tab-btn" onclick="switchSettingsTab('llm')">
+        <button type="button" id="tabLLM" role="tab" aria-selected="false" aria-controls="panelLLM" class="settings-tab-btn" onclick="switchSettingsTab('llm')">
           <svg class="g-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2l.15-1.25q.2-.075.363-.175t.287-.225l1.15.5l1-1.7l-1-.75q.05-.2.05-.4t-.05-.4l1-.75l-1-1.7l-1.15.5q-.125-.125-.288-.225t-.362-.175L13 7h-2l-.15 1.25q-.2.075-.363.175t-.287.225l-1.15-.5l-1 1.7l1 .75Q9 10.8 9 11t.05.4l-1 .75l1 1.7l1.15-.5q.125.125.288.225t.362.175zm-.062-2.937Q10.5 11.625 10.5 11t.438-1.062T12 9.5t1.063.438T13.5 11t-.437 1.063T12 12.5t-1.062-.437M6 22v-4.3q-1.425-1.3-2.212-3.037T3 11q0-3.75 2.625-6.375T12 2q3.125 0 5.538 1.838t3.137 4.787l1.3 5.125q.125.475-.175.863T21 15h-2v3q0 .825-.587 1.413T17 20h-2v2z"/></svg>
-          <span>AI 分析模型 (BYOK LLM)</span>
+          <span>AI 分析模型 (BYOK)</span>
         </button>
       </div>
 
       <!-- Tab Panel 1: SerpApi -->
-      <div id="panelSerpApi" class="settings-panel">
+      <div id="panelSerpApi" class="settings-panel" role="tabpanel" aria-labelledby="tabSerpApi">
         <div class="settings-callout">
           <div class="callout-header">
             <span class="callout-badge">
@@ -3065,9 +3074,9 @@
               autocomplete="off"
               spellcheck="false"
             >
-            <button type="button" id="toggleKeyVisibilityBtn" class="btn-toggle-key" onclick="toggleKeyVisibility()" title="顯示/隱藏金鑰">
-              <svg id="keyEyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            <button type="button" id="toggleKeyVisibilityBtn" class="btn-toggle-key" onclick="toggleKeyVisibility()" title="顯示/隱藏金鑰" aria-label="顯示或隱藏 SerpApi 金鑰" aria-pressed="false">
+              <svg id="keyEyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
           </div>
@@ -3093,7 +3102,7 @@
       </div>
 
       <!-- Tab Panel 2: BYOK LLM -->
-      <div id="panelLLM" class="settings-panel" style="display:none;">
+      <div id="panelLLM" class="settings-panel" role="tabpanel" aria-labelledby="tabLLM" style="display:none;">
         <div class="settings-callout">
           <div class="callout-header">
             <span class="callout-badge">
@@ -3129,7 +3138,8 @@
           <label for="byokKeyInput" class="settings-field-label">
             <span id="byokKeyLabel">API Key</span>
             <a id="byokConsoleLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="link-external-serp" style="font-size:0.86rem;">
-              <span>前往官方控制台取得金鑰</span> ↗
+              <span>前往官方控制台取得金鑰</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
             </a>
           </label>
           <div class="key-input-wrapper">
@@ -3141,9 +3151,9 @@
               autocomplete="off"
               spellcheck="false"
             >
-            <button type="button" class="btn-toggle-key" onclick="toggleLLMKeyVisibility()" title="顯示/隱藏金鑰">
-              <svg id="byokEyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            <button type="button" id="toggleLLMKeyVisibilityBtn" class="btn-toggle-key" onclick="toggleLLMKeyVisibility()" title="顯示/隱藏金鑰" aria-label="顯示或隱藏 AI 金鑰" aria-pressed="false">
+              <svg id="byokEyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
           </div>
@@ -3155,14 +3165,14 @@
               <span id="btnFetchSpinner" class="spinner" style="display:none;width:14px;height:14px;border-width:2px;margin:0;"></span>
               <span id="btnFetchText" style="display:inline-flex;align-items:center;gap:6px;">
                 <svg class="g-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 19v-2h10v2zm0-5v-2h5v2zm0-5V7h5v2zm18.6 10l-3.85-3.85q-.6.425-1.312.638T14 16q-2.075 0-3.537-1.463T9 11t1.463-3.537T14 6t3.538 1.463T19 11q0 .725-.213 1.438t-.637 1.312L22 17.6zM14 14q1.25 0 2.125-.875T17 11t-.875-2.125T14 8t-2.125.875T11 11t.875 2.125T14 14"/></svg>
-                <span>取得可用模型清單 (Get Model List)</span>
+                <span>取得可用模型清單</span>
               </span>
             </button>
           </div>
 
           <div id="byokModelRow" class="settings-field-group" style="display:none;">
             <label for="byokModelSelect" class="settings-field-label">
-              <span>選擇推論模型 (Selected Model)</span>
+              <span>選擇推論模型</span>
             </label>
             <select id="byokModelSelect" class="settings-select"></select>
           </div>
@@ -3180,14 +3190,14 @@
         <div id="byokFeedbackBox" class="settings-feedback-box" style="display:none;margin-top:12px;"></div>
       </div>
 
-      <!-- Security / Zero Knowledge Callout -->
+      <!-- Security Notice -->
       <div class="settings-security-callout" style="margin-top:18px;">
         <div class="security-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--clay);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-          <strong>資安與零知識承諾 (Zero-Knowledge)</strong>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--clay);" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+          <strong>金鑰隱私與儲存說明</strong>
         </div>
         <p>
-          您的所有 API 金鑰<strong>僅保存在您個人的瀏覽器（localStorage）</strong>。呼叫時經由端對端 HTTPS 加密傳輸，伺服器記憶體完成轉發後即刻銷毀，<strong>絕不寫入任何資料庫或 Log 日誌</strong>。
+          您的 API 金鑰以明文存放於<strong>目前瀏覽器本機（localStorage）</strong>，僅限本機同源存取。呼叫時經由 HTTPS Header 傳遞給後端轉發，伺服器<strong>不寫入資料庫或 Log 日誌</strong>；在共用電腦上使用後請記得點擊清除。
         </p>
       </div>
     </div>
@@ -3261,11 +3271,51 @@
     let map, geocoder, placesService;
     const markers = [];
     const markerMap = new Map();
+    const placeMap = new Map();
     let activeInfoWindow = null;
     let userLocation = null;
     let analysisGeneration = 0;
     let currentSearchedQuery = '';
     let isDrawerOpenState = false;
+
+    function cssEscapeSafe(val) {
+      if (window.CSS && typeof window.CSS.escape === 'function') {
+        return window.CSS.escape(String(val ?? ''));
+      }
+      return String(val ?? '').replace(/["\\]/g, '\\$&');
+    }
+
+    function toggleSearchClearBtn() {
+      const input = document.getElementById('searchQuery');
+      const btn = document.getElementById('searchClearBtn');
+      if (btn) btn.hidden = !(input && input.value.length > 0);
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById('searchQuery');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      toggleSearchClearBtn();
+    }
+
+    function trapDialogFocus(dialogEl, e) {
+      if (e.key !== 'Tab' || !dialogEl || !dialogEl.classList.contains('is-open')) return;
+      const focusable = Array.from(dialogEl.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(el => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
 
     function getUrlState() {
       const params = new URLSearchParams(window.location.search);
@@ -3377,7 +3427,7 @@
         if (typeof e.preventDefault === 'function') e.preventDefault();
       }
 
-      const query = (document.getElementById("searchQuery")?.value || '').trim() || placeName || '';
+      const query = currentSearchedQuery || (document.getElementById("searchQuery")?.value || '').trim() || placeName || '';
       const url = new URL(window.location.origin + window.location.pathname);
       if (query) {
         url.searchParams.set('q', query);
@@ -3465,6 +3515,7 @@
       // 優先清空搜尋關鍵字
       const searchInput = document.getElementById('searchQuery');
       if (searchInput) searchInput.value = '';
+      toggleSearchClearBtn();
 
       if (typeof drawerAbortController !== 'undefined' && drawerAbortController) {
         drawerAbortController.abort();
@@ -3487,6 +3538,7 @@
       if (markerMap && typeof markerMap.clear === 'function') {
         markerMap.clear();
       }
+      placeMap.clear();
       if (activeInfoWindow) {
         activeInfoWindow.close();
         activeInfoWindow = null;
@@ -3634,6 +3686,7 @@
             const container = document.getElementById("restaurantCards");
             if (container) {
               container.innerHTML = '';
+              if (specificPlace.place_id) placeMap.set(specificPlace.place_id, specificPlace);
               createMarker(specificPlace);
               const card = createCardElement(specificPlace);
               container.appendChild(card);
@@ -3642,6 +3695,13 @@
             const countEl = document.getElementById("resultsCount");
             if (countEl) countEl.textContent = `找到 1 間相關分店`;
             setUrlState({ q: specificPlace.name || '', placeId: initialPlaceId, drawer: Boolean(initialDrawer) }, true);
+          } else {
+            const container = document.getElementById("restaurantCards");
+            if (container) {
+              container.innerHTML = `<p style="color: var(--clay); grid-column: 1 / -1; text-align: center; padding: 3rem 0; font-size: 1.05rem; font-weight: 600;">無法載入該分享連結指定的分店資料，請直接透過上方搜尋列查詢。</p>`;
+            }
+            const countEl = document.getElementById("resultsCount");
+            if (countEl) countEl.textContent = '找不到指定分店';
           }
         });
       }
@@ -3661,6 +3721,7 @@
       if (q) {
         if (searchInput) {
           searchInput.value = q;
+          toggleSearchClearBtn();
         }
         if (q !== currentSearchedQuery) {
           searchStores(placeId, drawer, 'none');
@@ -3669,7 +3730,7 @@
       }
 
       if (placeId) {
-        const card = document.querySelector(`.store-card[data-place-id="${placeId}"]`);
+        const card = document.querySelector(`.store-card[data-place-id="${cssEscapeSafe(placeId)}"]`);
         const marker = markerMap.get(placeId);
         if (marker) {
           google.maps.event.trigger(marker, 'click');
@@ -3684,10 +3745,22 @@
         if (drawer) {
           if (!currentDrawerPlace || currentDrawerPlace.place_id !== placeId) {
             const openBtn = card ? card.querySelector('.btn-open-analysis') : null;
-            const targetPlace = (currentDrawerPlace && currentDrawerPlace.place_id === placeId) ? currentDrawerPlace : { place_id: placeId };
-            openAnalysisDrawer(targetPlace, openBtn);
+            const cachedPlace = placeMap.get(placeId) || (currentDrawerPlace && currentDrawerPlace.place_id === placeId ? currentDrawerPlace : null);
+            if (cachedPlace) {
+              openAnalysisDrawer(cachedPlace, openBtn, false);
+            } else {
+              placesService.getDetails({
+                placeId,
+                fields: ['name', 'rating', 'user_ratings_total', 'vicinity', 'geometry', 'place_id', 'reviews', 'url']
+              }, (fetchedPlace, status) => {
+                if (status === google.maps.places.PlacesServiceStatus.OK && fetchedPlace) {
+                  placeMap.set(placeId, fetchedPlace);
+                  openAnalysisDrawer(fetchedPlace, openBtn, false);
+                }
+              });
+            }
           }
-        } else {
+        } else if (isDrawerOpenState) {
           closeAnalysisDrawer(false);
         }
       } else {
@@ -3696,7 +3769,7 @@
           activeInfoWindow = null;
         }
         document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
-        if (!drawer) {
+        if (!drawer && isDrawerOpenState) {
           closeAnalysisDrawer(false);
         }
       }
@@ -3778,10 +3851,10 @@
               ${lucideSvg('x', 20)}
             </button>
           </div>
-          <p style="margin:6px 0;">${customMsg || '目前 Google Maps API Key 啟用了網域白名單限制，目前的網址尚未列入授權清單。'}</p>
+          <p style="margin:6px 0;">${escapeHtml(customMsg || '目前 Google Maps API Key 啟用了網域白名單限制，目前的網址尚未列入授權清單。')}</p>
           <div style="background:#fff;border:1px dashed var(--clay);padding:10px 14px;border-radius:8px;margin:10px 0;font-family:var(--font-mono);font-size:14px;word-break:break-all;color:var(--ink);">
             請至 Google Cloud Console 憑證設定將此網址加入白名單：<br>
-            <strong style="color:var(--clay);">${currentOrigin}/*</strong>
+            <strong style="color:var(--clay);">${escapeHtml(currentOrigin)}/*</strong>
           </div>
           <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap;">
             <button onclick="promptCustomKey()" style="background:var(--deep-blue);color:white;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;">更換自訂 Google Maps Key</button>
@@ -3821,7 +3894,12 @@
       }
 
       const query = (document.getElementById("searchQuery")?.value || '').trim();
-      if (!query) return alert("請輸入店家名稱");
+      if (!query) {
+        showToast("請輸入店家或品牌名稱", "info");
+        document.getElementById("searchQuery")?.focus();
+        return;
+      }
+      toggleSearchClearBtn();
 
       if (!placesService) {
         showGmapsErrorNotice("無法搜尋：Google Maps 服務尚未就緒。請確認 Google Cloud Console 憑證已授權目前網址。");
@@ -3854,6 +3932,7 @@
       markers.forEach(m => m.setMap(null));
       markers.length = 0;
       markerMap.clear();
+      placeMap.clear();
 
       if (activeInfoWindow) {
         activeInfoWindow.close();
@@ -3945,6 +4024,7 @@
               if (typeof place.distanceFromUser === 'number') {
                 targetPlace.distanceFromUser = place.distanceFromUser;
               }
+              if (targetPlace.place_id) placeMap.set(targetPlace.place_id, targetPlace);
               createMarker(targetPlace);
               const card = createCardElement(targetPlace);
               if (slot.parentNode) {
@@ -3973,22 +4053,13 @@
                   map.setCenter(specificPlace.geometry.location);
                   map.setZoom(15);
                 }
+                if (specificPlace.place_id) placeMap.set(specificPlace.place_id, specificPlace);
                 createMarker(specificPlace);
                 const card = createCardElement(specificPlace);
                 container.insertBefore(card, container.firstChild);
                 activateStorePlace(specificPlace, card, Boolean(autoOpenDrawer));
               }
             });
-          }
-
-          // 若使用者有填入 SerpApi 金鑰，自動為前 2 間分店載入深度評論（突破 5 則）
-          if (getStoredSerpApiKey()) {
-            setTimeout(() => {
-              if (searchGeneration !== analysisGeneration) return;
-              cardSlots.slice(0, 2).forEach(({ place }) => {
-                loadStoreCardSerpReviews(place.place_id);
-              });
-            }, 450);
           }
         } else {
           container.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1; text-align: center; padding: 3rem 0; font-size: 1.15rem; font-weight: 600;">找不到符合條件的店家，請嘗試其他關鍵字。</p>`;
@@ -4042,19 +4113,19 @@
                     <span class="preview-count jetbrains-mono">${previewCountLabel}</span>
                   </div>
                   ${hasSerpKey ? `
-                    <button type="button" class="btn-load-card-serp" onclick="loadStoreCardSerpReviews('${place.place_id}', event)" title="使用 SerpApi 深度爬蟲載入更多評論">
+                    <button type="button" class="btn-load-card-serp" data-place-id="${escapeHtml(place.place_id)}" title="使用 SerpApi 深度爬蟲載入更多評論">
                       ${googleSvg('bolt', 14)}
                       <span>載入 ~25 則深度評論</span>
                     </button>
                   ` : ''}
                   ${lowRatingCount > 0 ? `
-                    <div class="reviews-filter-pills" role="tablist">
-                      <button type="button" class="filter-pill active" data-filter="all">全部 (${reviews.length})</button>
-                      <button type="button" class="filter-pill pill-negative" data-filter="low">${googleSvg('warning', 12)} <span>負評 (${lowRatingCount})</span></button>
+                    <div class="reviews-filter-pills" role="tablist" aria-label="評論篩選">
+                      <button type="button" role="tab" aria-selected="true" class="filter-pill active" data-filter="all">全部 (${reviews.length})</button>
+                      <button type="button" role="tab" aria-selected="false" class="filter-pill pill-negative" data-filter="low">${googleSvg('warning', 12)} <span>負評 (${lowRatingCount})</span></button>
                     </div>
                   ` : ''}
                 </div>
-                <div class="preview-snippets" id="snippets_${place.place_id}">
+                <div class="preview-snippets" data-snippets-for="${escapeHtml(place.place_id)}">
             `;
             reviews.forEach((review, index) => {
                 const ratingNum = typeof review.rating === 'number' ? review.rating : null;
@@ -4073,7 +4144,7 @@
                             <span class="rating-pill rating-pill-high jetbrains-mono">${googleSvg('star', 12)} <span>${ratingNum ?? '—'} 星</span></span>
                           `}
                         </div>
-                        <div class="card-review-text"><span class="text-content">${escapeHtml(shortText)}</span>${isLong ? `<span class="review-expand-btn" data-full="${escapeHtml(fullText)}" data-short="${escapeHtml(shortText)}">展開全文</span>` : ''}</div>
+                        <div class="card-review-text"><span class="text-content">${escapeHtml(shortText)}</span>${isLong ? `<button type="button" class="review-expand-btn" aria-expanded="false" data-full="${escapeHtml(fullText)}" data-short="${escapeHtml(shortText)}">展開全文</button>` : ''}</div>
                     </div>
                 `;
             });
@@ -4132,6 +4203,14 @@
 
         bindCardReviewInteractions(card);
 
+        const serpBtn = card.querySelector('.btn-load-card-serp');
+        if (serpBtn) {
+          serpBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            loadStoreCardSerpReviews(place.place_id, e);
+          });
+        }
+
         const shareBtn = card.querySelector('.btn-share-store');
         if (shareBtn) {
           shareBtn.addEventListener('click', (e) => {
@@ -4143,7 +4222,7 @@
         const openBtn = card.querySelector('.btn-open-analysis');
         openBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          openAnalysisDrawer(place, openBtn);
+          openAnalysisDrawer(placeMap.get(place.place_id) || place, openBtn, true);
         });
 
         card.onclick = (e) => {
@@ -4156,7 +4235,7 @@
             }
             document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
             card.classList.add('active');
-            openAnalysisDrawer(place, openBtn);
+            openAnalysisDrawer(placeMap.get(place.place_id) || place, openBtn, true);
         };
         return card;
     }
@@ -4167,8 +4246,12 @@
       filterBtns.forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          filterBtns.forEach(b => b.classList.remove('active'));
+          filterBtns.forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
           const filterMode = btn.dataset.filter;
           const items = card.querySelectorAll('.card-review-item');
           items.forEach(item => {
@@ -4190,9 +4273,11 @@
           if (btn.textContent === '展開全文') {
             textContent.textContent = btn.dataset.full;
             btn.textContent = '收合';
+            btn.setAttribute('aria-expanded', 'true');
           } else {
             textContent.textContent = btn.dataset.short;
             btn.textContent = '展開全文';
+            btn.setAttribute('aria-expanded', 'false');
           }
         };
       });
@@ -4200,8 +4285,23 @@
 
     function updateStoreCardReviews(placeId, evidence, isSerpApi) {
       if (!placeId || !Array.isArray(evidence) || evidence.length === 0) return;
-      const card = document.querySelector(`.store-card[data-place-id="${placeId}"]`);
+      const card = document.querySelector(`.store-card[data-place-id="${cssEscapeSafe(placeId)}"]`);
       if (!card) return;
+
+      // Persist enriched reviews into placeMap so opening drawer reuses them
+      const cachedPlace = placeMap.get(placeId);
+      if (cachedPlace) {
+        cachedPlace.reviews = evidence.map(r => ({
+          author_name: r.author || r.author_name || '匿名顧客',
+          rating: r.rating,
+          text: r.text || '',
+          time: r.published_at ? Math.floor(Date.parse(r.published_at) / 1000) : undefined,
+          relative_time_description: r.relative_time || ''
+        }));
+        cachedPlace._serpLoaded = Boolean(isSerpApi);
+      }
+
+      const prevActiveFilter = card.querySelector('.filter-pill.active')?.dataset.filter || 'all';
 
       const countEl = card.querySelector('.preview-count');
       if (countEl) {
@@ -4214,37 +4314,41 @@
       const metaRow = card.querySelector('.store-meta-row');
       if (metaRow) {
         let existingSummaryBadge = metaRow.querySelector('.badge-negative-summary, .badge-positive-summary');
-        if (existingSummaryBadge) {
-          if (lowRatingCount > 0) {
-            existingSummaryBadge.className = 'badge-negative-summary jetbrains-mono';
-            existingSummaryBadge.innerHTML = `${googleSvg('warning', 13)} <span>含 ${lowRatingCount} 則負評</span>`;
-          } else {
-            existingSummaryBadge.className = 'badge-positive-summary jetbrains-mono';
-            existingSummaryBadge.innerHTML = `${googleSvg('auto-awesome', 13)} <span>零負評好評</span>`;
-          }
+        if (!existingSummaryBadge) {
+          existingSummaryBadge = document.createElement('span');
+          metaRow.appendChild(existingSummaryBadge);
+        }
+        if (lowRatingCount > 0) {
+          existingSummaryBadge.className = 'badge-negative-summary jetbrains-mono';
+          existingSummaryBadge.innerHTML = `${googleSvg('warning', 13)} <span>含 ${lowRatingCount} 則負評</span>`;
+        } else {
+          existingSummaryBadge.className = 'badge-positive-summary jetbrains-mono';
+          existingSummaryBadge.innerHTML = `${googleSvg('auto-awesome', 13)} <span>零負評好評</span>`;
         }
       }
 
       const cardReviewsHeader = card.querySelector('.card-reviews-header');
       let filterPills = card.querySelector('.reviews-filter-pills');
+      const useLowFilter = prevActiveFilter === 'low' && lowRatingCount > 0;
       if (lowRatingCount > 0) {
         if (!filterPills && cardReviewsHeader) {
           filterPills = document.createElement('div');
           filterPills.className = 'reviews-filter-pills';
           filterPills.setAttribute('role', 'tablist');
+          filterPills.setAttribute('aria-label', '評論篩選');
           cardReviewsHeader.appendChild(filterPills);
         }
         if (filterPills) {
           filterPills.innerHTML = `
-            <button type="button" class="filter-pill active" data-filter="all">全部 (${evidence.length})</button>
-            <button type="button" class="filter-pill pill-negative" data-filter="low">${googleSvg('warning', 12)} <span>負評 (${lowRatingCount})</span></button>
+            <button type="button" role="tab" aria-selected="${!useLowFilter}" class="filter-pill ${!useLowFilter ? 'active' : ''}" data-filter="all">全部 (${evidence.length})</button>
+            <button type="button" role="tab" aria-selected="${useLowFilter}" class="filter-pill pill-negative ${useLowFilter ? 'active' : ''}" data-filter="low">${googleSvg('warning', 12)} <span>負評 (${lowRatingCount})</span></button>
           `;
         }
       } else if (filterPills) {
-        filterPills.innerHTML = `<button type="button" class="filter-pill active" data-filter="all">全部 (${evidence.length})</button>`;
+        filterPills.innerHTML = `<button type="button" role="tab" aria-selected="true" class="filter-pill active" data-filter="all">全部 (${evidence.length})</button>`;
       }
 
-      const snippetsContainer = card.querySelector(`#snippets_${placeId}`);
+      const snippetsContainer = card.querySelector(`[data-snippets-for="${cssEscapeSafe(placeId)}"]`);
       if (snippetsContainer) {
         snippetsContainer.replaceChildren();
         evidence.forEach(review => {
@@ -4257,6 +4361,7 @@
           const item = document.createElement('div');
           item.className = `card-review-item ${isLow ? 'is-low-rating' : 'is-normal-rating'}`;
           item.dataset.isLow = String(isLow);
+          if (useLowFilter && !isLow) item.style.display = 'none';
           item.innerHTML = `
             <div class="review-author-row">
               <span class="review-author">${escapeHtml(review.author || '匿名顧客')}</span>
@@ -4268,13 +4373,17 @@
             </div>
             <div class="card-review-text">
               <span class="text-content">${escapeHtml(shortText)}</span>
-              ${isLong ? `<span class="review-expand-btn" data-full="${escapeHtml(fullText)}" data-short="${escapeHtml(shortText)}">展開全文</span>` : ''}
+              ${isLong ? `<button type="button" class="review-expand-btn" aria-expanded="false" data-full="${escapeHtml(fullText)}" data-short="${escapeHtml(shortText)}">展開全文</button>` : ''}
             </div>
           `;
           snippetsContainer.appendChild(item);
         });
 
         bindCardReviewInteractions(card);
+      }
+      if (isSerpApi) {
+        const serpBtn = card.querySelector('.btn-load-card-serp');
+        if (serpBtn) serpBtn.remove();
       }
     }
 
@@ -4286,15 +4395,18 @@
         return;
       }
 
-      const card = document.querySelector(`.store-card[data-place-id="${placeId}"]`);
+      const card = document.querySelector(`.store-card[data-place-id="${cssEscapeSafe(placeId)}"]`);
       if (!card) return;
 
+      const genAtStart = analysisGeneration;
       const loadBtn = card.querySelector('.btn-load-card-serp');
       if (loadBtn) {
         loadBtn.disabled = true;
         loadBtn.innerHTML = `<span class="spinner" style="width:12px;height:12px;border-width:2px;margin:0 4px 0 0;display:inline-block;vertical-align:middle;"></span> 擷取中…`;
       }
 
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 38000);
       try {
         const placeName = card.querySelector('.store-title')?.textContent || '';
         const placeAddress = card.querySelector('.store-address a')?.textContent || '';
@@ -4307,27 +4419,34 @@
           body: JSON.stringify({
             place_id: placeId,
             place: { name: placeName, address: placeAddress }
-          })
+          }),
+          signal: controller.signal
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (genAtStart !== analysisGeneration) return;
         if (res.ok && Array.isArray(data.evidence) && data.evidence.length > 0) {
           updateStoreCardReviews(placeId, data.evidence, true);
-          if (loadBtn) loadBtn.remove();
+          showToast(`已載入 ${data.evidence.length} 則深度評論`, 'success');
         } else {
           if (loadBtn) {
             loadBtn.disabled = false;
             loadBtn.textContent = '重試擷取';
           }
+          showToast(data.message || '無法取得更多深度評論', 'info');
         }
       } catch (err) {
+        if (genAtStart !== analysisGeneration) return;
         if (loadBtn) {
           loadBtn.disabled = false;
-          loadBtn.textContent = '重試';
+          loadBtn.textContent = '重試擷取';
         }
+        showToast(err.name === 'AbortError' ? '深度評論擷取逾時，請重試' : '深度評論擷取失敗，請檢查網路', 'info');
+      } finally {
+        clearTimeout(timer);
       }
     }
 
-    function openAnalysisDrawer(place, triggerEl) {
+    function openAnalysisDrawer(place, triggerEl, pushHistory = false) {
       if (drawerCloseTimer) {
         clearTimeout(drawerCloseTimer);
         drawerCloseTimer = null;
@@ -4339,10 +4458,10 @@
       isDrawerOpenState = true;
       updateDrawerSourceIndicator();
 
-      // Sync URL State: drawer = 1
-      const currentQ = (document.getElementById("searchQuery")?.value || '').trim();
+      // Sync URL State: drawer = 1 (push when opened from user click so Back closes drawer)
+      const currentQ = currentSearchedQuery || (document.getElementById("searchQuery")?.value || '').trim();
       if (place && place.place_id) {
-        setUrlState({ q: currentQ, placeId: place.place_id, drawer: true }, true);
+        setUrlState({ q: currentQ, placeId: place.place_id, drawer: true }, !pushHistory);
       }
 
       // Populate Drawer Header
@@ -4365,7 +4484,7 @@
 
       const mapsLink = document.getElementById('drawerMapsLink');
       mapsLink.href = safeHttpUrl(place.url);
-      mapsLink.textContent = `${place.vicinity || '地址未提供'} ↗`;
+      mapsLink.innerHTML = `<span>${escapeHtml(place.vicinity || '地址未提供')}</span> ${lucideSvg('external-link', 13)}`;
 
       // Populate Original Reviews List in Drawer
       const reviewsList = document.getElementById('drawerReviewsList');
@@ -4423,7 +4542,7 @@
         google.maps.event.trigger(marker, 'click');
       }
       document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
-      const activeCard = document.querySelector(`.store-card[data-place-id="${place.place_id}"]`);
+      const activeCard = document.querySelector(`.store-card[data-place-id="${cssEscapeSafe(place.place_id)}"]`);
       if (activeCard) activeCard.classList.add('active');
 
       // Auto trigger analysis
@@ -4457,7 +4576,7 @@
 
       // Sync URL State: remove drawer = 1 only if syncUrl is true
       if (syncUrl) {
-        const currentQ = (document.getElementById("searchQuery")?.value || '').trim();
+        const currentQ = currentSearchedQuery || (document.getElementById("searchQuery")?.value || '').trim();
         if (currentQ) {
           const currentPlaceId = currentDrawerPlace?.place_id || getUrlState().placeId;
           setUrlState({ q: currentQ, placeId: currentPlaceId, drawer: false }, true);
@@ -4499,12 +4618,16 @@
 
       if (tab === 'llm') {
         tabSerp?.classList.remove('active');
+        tabSerp?.setAttribute('aria-selected', 'false');
         tabLLM?.classList.add('active');
+        tabLLM?.setAttribute('aria-selected', 'true');
         if (panelSerp) panelSerp.style.display = 'none';
         if (panelLLM) panelLLM.style.display = 'block';
       } else {
         tabLLM?.classList.remove('active');
+        tabLLM?.setAttribute('aria-selected', 'false');
         tabSerp?.classList.add('active');
+        tabSerp?.setAttribute('aria-selected', 'true');
         if (panelLLM) panelLLM.style.display = 'none';
         if (panelSerp) panelSerp.style.display = 'block';
       }
@@ -4518,15 +4641,22 @@
       anthropic: { name: 'Anthropic Console', url: 'https://console.anthropic.com/settings/keys', placeholder: 'sk-ant-...' }
     };
 
-    function onBYOKProviderChange() {
+    function onBYOKProviderChange(preserveModel = false) {
       const provider = document.getElementById('byokProviderSelect')?.value || 'none';
       const keyGroup = document.getElementById('byokKeyGroup');
       const modelSection = document.getElementById('byokModelSection');
+      const modelRow = document.getElementById('byokModelRow');
+      const modelSelect = document.getElementById('byokModelSelect');
       const consoleLink = document.getElementById('byokConsoleLink');
       const keyInput = document.getElementById('byokKeyInput');
       const keyLabel = document.getElementById('byokKeyLabel');
       const clearBtn = document.getElementById('btnClearLLM');
       const brandIconEl = document.getElementById('byokProviderBrandIcon');
+
+      if (!preserveModel) {
+        if (modelSelect) modelSelect.replaceChildren();
+        if (modelRow) modelRow.style.display = 'none';
+      }
 
       const brandIconMap = {
         none: 'brand-cloudflare',
@@ -4553,7 +4683,7 @@
         const info = PROVIDER_CONSOLES[provider] || { name: 'Console', url: '#', placeholder: '請輸入 API Key' };
         if (consoleLink) {
           consoleLink.href = info.url;
-          consoleLink.innerHTML = `<span>前往 ${escapeHtml(info.name)} 取得金鑰</span> ↗`;
+          consoleLink.innerHTML = `<span>前往 ${escapeHtml(info.name)} 取得金鑰</span> ${lucideSvg('external-link', 13)}`;
         }
         if (keyInput) keyInput.placeholder = info.placeholder;
         if (keyLabel) keyLabel.textContent = `${provider.toUpperCase()} API Key`;
@@ -4563,13 +4693,16 @@
     function toggleLLMKeyVisibility() {
       const input = document.getElementById('byokKeyInput');
       const eyeIcon = document.getElementById('byokEyeIcon');
+      const toggleBtn = document.getElementById('toggleLLMKeyVisibilityBtn');
       if (!input || !eyeIcon) return;
       if (input.type === 'password') {
         input.type = 'text';
-        eyeIcon.innerHTML = `<path d="9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`;
+        toggleBtn?.setAttribute('aria-pressed', 'true');
+        eyeIcon.innerHTML = `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`;
       } else {
         input.type = 'password';
-        eyeIcon.innerHTML = `<path d="2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
+        toggleBtn?.setAttribute('aria-pressed', 'false');
+        eyeIcon.innerHTML = `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
       }
     }
 
@@ -4584,7 +4717,11 @@
       const modelSelect = document.getElementById('byokModelSelect');
 
       if (provider === 'none') {
-        alert('請先選擇一個 AI 提供商');
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.className = 'settings-feedback-box error';
+          feedback.textContent = '請先選擇一個 AI 提供商。';
+        }
         return;
       }
       if (!key) {
@@ -4600,6 +4737,8 @@
       if (spinner) spinner.style.display = 'inline-block';
       if (btnText) btnText.textContent = '連線取得模型中…';
 
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
       try {
         const res = await fetch(`${ANALYSIS_API_BASE}/api/llm-models`, {
           method: 'POST',
@@ -4608,9 +4747,10 @@
             'X-LLM-Provider': provider,
             'X-LLM-Key': key
           },
-          body: JSON.stringify({ provider, api_key: key })
+          body: JSON.stringify({}),
+          signal: controller.signal
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || '無法取得模型清單');
 
         if (modelSelect && Array.isArray(data.models) && data.models.length > 0) {
@@ -4635,12 +4775,13 @@
         if (feedback) {
           feedback.style.display = 'block';
           feedback.className = 'settings-feedback-box error';
-          feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('cancel', 16)} <span>取得模型失敗：${escapeHtml(err.message)}</span></span>`;
+          feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('cancel', 16)} <span>取得模型失敗：${escapeHtml(err.name === 'AbortError' ? '連線逾時，請稍後再試' : err.message)}</span></span>`;
         }
       } finally {
+        clearTimeout(timer);
         if (btn) btn.disabled = false;
         if (spinner) spinner.style.display = 'none';
-        if (btnText) btnText.innerHTML = `${googleSvg('manage-search', 16)} <span>取得可用模型清單 (Get Model List)</span>`;
+        if (btnText) btnText.innerHTML = `${googleSvg('manage-search', 16)} <span>取得可用模型清單</span>`;
       }
     }
 
@@ -4669,15 +4810,24 @@
         return;
       }
 
+      if (!model) {
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.className = 'settings-feedback-box error';
+          feedback.textContent = '請先點擊「取得可用模型清單」並選擇要使用的模型，再進行儲存。';
+        }
+        return;
+      }
+
       try {
         localStorage.setItem(STORAGE_KEY_LLM_PROVIDER, provider);
         localStorage.setItem(STORAGE_KEY_LLM_KEY, key);
-        if (model) localStorage.setItem(STORAGE_KEY_LLM_MODEL, model);
+        localStorage.setItem(STORAGE_KEY_LLM_MODEL, model);
         updateHeaderBadge();
         if (feedback) {
           feedback.style.display = 'block';
           feedback.className = 'settings-feedback-box success';
-          feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('check-circle', 16)} <span>已成功儲存 ${escapeHtml(provider.toUpperCase())} (${escapeHtml(model || '預設模型')})！後續分析將使用您自備的金鑰與模型。</span></span>`;
+          feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('check-circle', 16)} <span>已成功儲存 ${escapeHtml(provider.toUpperCase())} (${escapeHtml(model)})！後續分析將使用您自備的金鑰與模型。</span></span>`;
         }
       } catch (err) {
         if (feedback) {
@@ -4809,7 +4959,7 @@
 
       if (providerSelect) providerSelect.value = llmCfg.provider || 'none';
       if (keyInput) keyInput.value = llmCfg.key || '';
-      onBYOKProviderChange();
+      onBYOKProviderChange(Boolean(llmCfg.model));
 
       if (llmCfg.model && modelSelect) {
         modelSelect.innerHTML = `<option value="${escapeHtml(llmCfg.model)}">${escapeHtml(llmCfg.model)} (已儲存)</option>`;
@@ -4818,12 +4968,15 @@
 
       updateHeaderBadge();
 
+      document.getElementById('openSettingsBtn')?.setAttribute('aria-expanded', 'true');
       backdrop.hidden = false;
       modal.hidden = false;
       requestAnimationFrame(() => {
         backdrop.classList.add('is-open');
         modal.classList.add('is-open');
-        if (input) input.focus();
+        const activePanel = modal.querySelector('.settings-panel:not([style*="display: none"]):not([style*="display:none"])');
+        const firstFocus = activePanel?.querySelector('input, select, button') || modal.querySelector('.settings-close-btn');
+        if (firstFocus) firstFocus.focus();
       });
       document.body.style.overflow = 'hidden';
     }
@@ -4831,8 +4984,9 @@
     function closeSettingsModal() {
       const backdrop = document.getElementById('settingsBackdrop');
       const modal = document.getElementById('settingsModal');
-      if (!modal) return;
+      if (!modal || modal.hidden) return;
 
+      document.getElementById('openSettingsBtn')?.setAttribute('aria-expanded', 'false');
       backdrop.classList.remove('is-open');
       modal.classList.remove('is-open');
       if (!document.getElementById('analysisDrawer')?.classList.contains('is-open')) {
@@ -4912,6 +5066,8 @@
       if (text) text.textContent = '連線測試中…';
       if (feedback) feedback.style.display = 'none';
 
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const res = await fetch(`${ANALYSIS_API_BASE}/api/serpapi-account`, {
           method: 'POST',
@@ -4919,7 +5075,8 @@
             'Content-Type': 'application/json',
             'X-SerpApi-Key': key
           },
-          body: JSON.stringify({ api_key: key })
+          body: JSON.stringify({}),
+          signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.valid) {
@@ -4934,8 +5091,9 @@
       } catch (err) {
         feedback.style.display = 'block';
         feedback.className = 'settings-feedback-box error';
-        feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('cancel', 16)} <span>連線測試發生錯誤：${escapeHtml(err.message)}</span></span>`;
+        feedback.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${googleSvg('cancel', 16)} <span>連線測試發生錯誤：${escapeHtml(err.name === 'AbortError' ? '連線逾時，請稍後再試' : err.message)}</span></span>`;
       } finally {
+        clearTimeout(timer);
         if (spinner) spinner.style.display = 'none';
         if (text) text.innerHTML = `${googleSvg('speed', 15)} <span>測試連線與額度</span>`;
       }
@@ -4944,22 +5102,34 @@
     function toggleKeyVisibility() {
       const input = document.getElementById('serpApiKeyInput');
       const eyeIcon = document.getElementById('keyEyeIcon');
+      const toggleBtn = document.getElementById('toggleKeyVisibilityBtn');
       if (!input || !eyeIcon) return;
       if (input.type === 'password') {
         input.type = 'text';
-        eyeIcon.innerHTML = `<path d="9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`;
+        toggleBtn?.setAttribute('aria-pressed', 'true');
+        eyeIcon.innerHTML = `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`;
       } else {
         input.type = 'password';
-        eyeIcon.innerHTML = `<path d="2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
+        toggleBtn?.setAttribute('aria-pressed', 'false');
+        eyeIcon.innerHTML = `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
       }
     }
 
     window.addEventListener('keydown', (e) => {
+      const settingsModal = document.getElementById('settingsModal');
+      const analysisDrawer = document.getElementById('analysisDrawer');
+      if (e.key === 'Tab') {
+        if (settingsModal && settingsModal.classList.contains('is-open')) {
+          trapDialogFocus(settingsModal, e);
+        } else if (analysisDrawer && analysisDrawer.classList.contains('is-open')) {
+          trapDialogFocus(analysisDrawer, e);
+        }
+        return;
+      }
       if (e.key === 'Escape') {
-        const settingsModal = document.getElementById('settingsModal');
         if (settingsModal && settingsModal.classList.contains('is-open')) {
           closeSettingsModal();
-        } else {
+        } else if (isDrawerOpenState) {
           closeAnalysisDrawer();
         }
       }
@@ -4975,15 +5145,26 @@
     function requestDrawerAnalysis(place, mode, windowDays) {
       const btn = document.getElementById('drawerAnalyzeBtn');
       const output = document.getElementById('drawerOutput');
+      if (navigator.onLine === false) {
+        output.innerHTML = `
+          <div style="padding:16px 20px;background:var(--clay-light);border:1px solid var(--clay-border);border-radius:var(--radius-sm);color:var(--clay);font-size:1rem;line-height:1.65;display:flex;align-items:flex-start;gap:10px;">
+            <span style="flex-shrink:0;margin-top:2px;">${lucideSvg('alert-triangle', 20)}</span>
+            <span><strong>目前處於離線狀態：</strong>請連線至網路後再重新執行 AI 分析。已快取之評論仍可正常瀏覽。</span>
+          </div>
+        `;
+        return;
+      }
       if (drawerAbortController) {
         drawerAbortController.abort();
       }
-      drawerAbortController = new AbortController();
+      const controller = new AbortController();
+      drawerAbortController = controller;
+      const reqTimeout = setTimeout(() => controller.abort(), 50000);
       btn.disabled = true;
       output.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;color:var(--deep-blue);font-size:1.1rem;font-weight:700;padding:24px 0;">
-          <span class="spinner" style="width:24px;height:24px;border-width:3px;margin:0;"></span>
-          <span>正在提煉評論核心發現（Finding）…</span>
+          <span class="spinner" style="width:24px;height:24px;border-width:3px;margin:0;" aria-hidden="true"></span>
+          <span>正在提煉評論核心發現…</span>
         </div>
       `;
 
@@ -5023,15 +5204,17 @@
             language: review.language
           }))
         }),
-        signal: drawerAbortController.signal
+        signal: controller.signal
       }).then(async response => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || payload.status || '分析服務暫時無法使用');
         return payload;
       }).then(payload => {
+        if (drawerAbortController !== controller) return;
         renderDrawerAnalysis(payload);
       }).catch(error => {
         if (error.name === 'AbortError') return;
+        if (drawerAbortController !== controller) return;
         output.innerHTML = `
           <div style="padding:16px 20px;background:var(--clay-light);border:1px solid var(--clay-border);border-radius:var(--radius-sm);color:var(--clay);font-size:1rem;line-height:1.65;display:flex;align-items:flex-start;gap:10px;">
             <span style="flex-shrink:0;margin-top:2px;">${lucideSvg('alert-triangle', 20)}</span>
@@ -5039,8 +5222,11 @@
           </div>
         `;
       }).finally(() => {
-        btn.disabled = false;
-        drawerAbortController = null;
+        clearTimeout(reqTimeout);
+        if (drawerAbortController === controller) {
+          btn.disabled = false;
+          drawerAbortController = null;
+        }
       });
     }
 
@@ -5052,7 +5238,7 @@
       title.className = 'drawer-output-title';
       title.innerHTML = `
         ${lucideSvg('activity', 22, 'drawer-title-icon')}
-        <span>${payload.status === 'success' ? 'AI 評論核心發現（Finding）' : (payload.status === 'insufficient_evidence' ? '目前設定區間無符合評論' : '評論已取得，摘要暫不可用')}</span>
+        <span>${payload.status === 'success' ? 'AI 評論核心發現' : (payload.status === 'insufficient_evidence' ? '目前設定區間無符合評論' : '評論已取得，摘要暫不可用')}</span>
       `;
       output.appendChild(title);
 
@@ -5248,9 +5434,14 @@
           }
         } else {
           const isTimeout = payload.status === 'timeout';
+          const isQuota = payload.status === 'quota_exceeded';
           const errMsg = payload.usage?.summary_error;
-          const statusIcon = isTimeout ? 'clock' : (errMsg ? 'alert-triangle' : 'info');
-          const statusText = isTimeout ? '分析請求逾時，請稍後重試。' : (errMsg ? `分析暫不可用（${errMsg}）` : '已保留評論證據，模型摘要目前不可用。');
+          const statusIcon = isTimeout ? 'clock' : ((isQuota || errMsg) ? 'alert-triangle' : 'info');
+          const statusText = isTimeout
+            ? '分析請求逾時，請稍後重試。'
+            : isQuota
+              ? '今日全站預設 AI 分析額度已達上限，請明日再試或於「進階設定」填入個人 AI 金鑰。'
+              : (errMsg ? `分析暫不可用（${errMsg}）` : '已保留評論證據，模型摘要目前不可用。');
           note.innerHTML = `
             <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius-sm);padding:16px 18px;">
               <p style="margin:0 0 4px 0;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px;">
@@ -5317,7 +5508,7 @@
 
             // Highlight corresponding card and scroll to it
             document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
-            const card = document.querySelector(`.store-card[data-place-id="${place.place_id}"]`);
+            const card = document.querySelector(`.store-card[data-place-id="${cssEscapeSafe(place.place_id)}"]`);
             if (card) {
               card.classList.add('active');
               try {
@@ -5327,12 +5518,12 @@
 
             // 若目前抽屜處於開啟狀態且點擊了不同分店，自動切換至該分店
             if (isDrawerOpenState && currentDrawerPlace && currentDrawerPlace.place_id !== place.place_id) {
-              openAnalysisDrawer(place, card ? card.querySelector('.btn-open-analysis') : null);
+              openAnalysisDrawer(placeMap.get(place.place_id) || place, card ? card.querySelector('.btn-open-analysis') : null, false);
               return;
             }
 
             // Sync URL State (依 isDrawerOpenState 維持或同步抽屜狀態)
-            const currentQ = (document.getElementById("searchQuery")?.value || '').trim();
+            const currentQ = currentSearchedQuery || (document.getElementById("searchQuery")?.value || '').trim();
             setUrlState({ q: currentQ, placeId: place.place_id, drawer: isDrawerOpenState }, true);
         });
 
@@ -5405,11 +5596,23 @@
       updateHeaderBadge();
     }
 
-    (function loadGoogleMaps() {
-      const customKey = localStorage.getItem('CUSTOM_GMAPS_KEY');
-      const apiKey = customKey || 'AIzaSyB9zIkabAHoudMDAwbKom6URgjmUuejEpo';
+    (async function loadGoogleMaps() {
+      let apiKey = (localStorage.getItem('CUSTOM_GMAPS_KEY') || '').trim();
+      if (!apiKey) {
+        try {
+          const cfgRes = await fetch(`${ANALYSIS_API_BASE}/api/config`);
+          if (cfgRes.ok) {
+            const cfg = await cfgRes.json();
+            apiKey = String(cfg.google_maps_api_key || '').trim();
+          }
+        } catch (_) {}
+      }
+      if (!apiKey) {
+        showGmapsErrorNotice("尚未設定 Google Maps API Key，請確認伺服器已設定 GOOGLE_MAPS_API_KEY Secret 或填入自訂金鑰。");
+        return;
+      }
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initMap&libraries=places,marker&v=weekly`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=initMap&libraries=places,marker&v=weekly`;
       script.async = true;
       script.defer = true;
       script.onerror = function() {

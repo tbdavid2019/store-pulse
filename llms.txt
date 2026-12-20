@@ -20,28 +20,28 @@
    - **Google Places 官方標準模式**：提供即時 5 則官方精選評論，零設定門檻，適合快速瀏覽。
    - **SerpApi Google Maps 深度爬蟲模式（BYOK）**：使用者填入個人 SerpApi 免費 Key（每月 250 次），突破 5 則限制，單次擷取 20～25 則豐富評論。
    - **四層優先級評論篩選演算法 (4-Tier Curation)**：
-     - Tier 1: 在地嚮導（Local Guide）且給予 1～3 星之高價值痛點負評。
-     - Tier 2: 一般顧客 1～3 星痛點負評。
-     - Tier 3: 在地嚮導之具體深度好評。
-     - Tier 4: 字數大於 30 字之詳細評論，排除灌水短評。
+     - 依分析模式排序：`low_rating` 模式優先 1～3 星非嚮導負評，其次在地嚮導；`recent` 模式依序為：
+       - Tier 1: 在地嚮導（Local Guide）評論（依按讚數與新近度排序）。
+       - Tier 2: 一般顧客 1～3 星負評。
+       - Tier 3: 其他獲按讚（`likes > 0`）的評論。
+       - Tier 4: 其餘評論。
 
 3. **防幻覺審計與證據引用機制 (Anti-Hallucination Guardrails)**
-   - **確定性證據指紋**：每則評論根據內容與評分生成 SHA-256 唯一指紋（`ev_<hash>`）。
-   - **強迫引用證據**：AI 提煉之每一項觀察（Finding）必須強制連結至對應的 `evidence_id`，杜絕 LLM 憑空捏造或誇大。
-   - **行銷與刷榜誘因過濾 (Incentive Signal Detection)**：自動正則偵測「打卡送、五星好評送、買一送一、抽獎」等非自願好評，並在分析報告中標註警示。
+   - **確定性證據指紋**：每則評論依據 `place_id`、評論 ID、作者、發布時間與文字內容生成 SHA-256 唯一指紋（`ev_<hash>`）；缺漏 `iso_date` 時不以當下時間偽造。
+   - **強迫引用證據**：AI 提煉之每一項觀察（`finding`）必須強制連結至對應的 `evidence_id`，杜絕 LLM 憑空捏造或誇大。
+   - **行銷與刷榜誘因過濾 (Incentive Signal Detection)**：自動正則偵測「五星好評、五顆星送、好評送、打卡送、評論送、給五星、五星送、集讚送、出示評論、`5-star review`、`review for a free`」等字眼，並在 `signals[]` 中標註警示。
 
-4. **六大維度營運觀察分類 (6 Operational Observation Categories)**
+4. **五大維度營運觀察分類 (5 Operational Observation Categories)**
+   - `service`：店員態度、口氣溝通、服務效率。
    - `wait_time`：排隊時間、出餐候位、入座等待。
-   - `service_attitude`：店員態度、口氣溝通、處理客訴效率。
-   - `food_beverage_quality`：餐點口感、食材新鮮度、異物瑕疵。
-   - `pricing_value`：性價比（CP 值）、收費透明度、額外清潔服務費。
-   - `environment_cleanliness`：桌面整潔、洗手間衛生、動線擁擠、油煙異味。
-   - `marketing_event`：評論是否受打卡送小菜/活動贈品誘因而失真。
+   - `product_quality`：餐點口感、食材新鮮度、品質瑕疵。
+   - `environment`：桌面整潔、洗手間衛生、動線環境。
+   - `price`：性價比（CP 值）、價格與收費。
 
-5. **BYOK（自備金鑰）與零知識隱私架構 (Zero-Knowledge Privacy)**
+5. **BYOK（自備金鑰）隱私說明**
    - 支援 SerpApi 金鑰（突破評論抓取上限）。
-   - 支援各大 AI 提供商（Google Gemini、Groq、OpenAI、xAI、Anthropic Claude、Cloudflare Workers AI 原生推論）。
-   - **零知識承諾**：所有金鑰僅存於訪客本機瀏覽器（localStorage），透過端對端 HTTPS 加密標頭傳輸；伺服器記憶體完成轉發後即刻銷毀，絕不持久化寫入任何資料庫或 Log 日誌。
+   - 支援各大 AI 提供商（Google Gemini、Groq、OpenAI、xAI、Anthropic Claude，預設使用 Cloudflare Workers AI）。
+   - **儲存與傳輸說明**：金鑰以明文存於訪客目前瀏覽器（`localStorage`），僅限本機同源存取；呼叫時透過 HTTPS Header 傳遞給後端轉發，伺服器不寫入資料庫或 Log 日誌。
 
 ---
 
@@ -65,42 +65,46 @@
 - **請求標頭 (Headers)**：
   - `Content-Type: application/json`
   - `X-SerpApi-Key`（可選）：使用者的 SerpApi Private Key。
-  - `X-LLM-Provider`（可選）：`gemini` | `groq` | `openai` | `xai` | `anthropic` | `none`。
+  - `X-LLM-Provider`（可選）：`gemini` | `groq` | `openai` | `xai` | `anthropic`。
   - `X-LLM-Key`（可選）：自備 AI 供應商 API Key。
-  - `X-LLM-Model`（可選）：自備推論模型名稱（例：`gemini-2.5-flash`、`llama-3.3-70b-versatile`、`gpt-4o-mini`）。
+  - `X-LLM-Model`（使用 BYOK 時必填）：自備推論模型名稱（例：`gemini-2.5-flash`、`llama-3.3-70b-versatile`、`gpt-4o-mini`）。
 - **請求欄位 (Request Body)**：
   - `place_id` (string, required): Google Place ID（例如 `ChIJ...`）。
-  - `mode` (string, required): 分析模式，`recent`（近期評論）或 `low_rating`（3 星以下低分痛點）。
-  - `window_days` (number, default: 90): 時間窗口（天數，1～3650）。
-  - `place` (object, required): 店家資訊物件（含 `place_id`, `name`, `vicinity`, `rating`, `user_ratings_total`）。
-  - `reviews` (array, required): 原始評論清單（每則含 `author_name`, `rating`, `text`, `time` 等）。
+  - `mode` (string, optional, default: `recent`): 分析模式，`recent` 或 `low_rating`。
+  - `window_days` (number, optional, default: 90): 時間窗口（天數，1～3650）。
+  - `place` (object, required): 店家資訊物件（含 `place_id`, `name`, `address`, `rating`, `url`）。
+  - `reviews` (array, required): 原始評論清單（最多 50 則；預設 Places 路徑取前 5 則，每則含 `author_name`, `rating`, `text`, `time` 等）。
 - **回應欄位 (Response Body)**：
   - `status`: `success` | `insufficient_evidence` | `quota_exceeded` | `timeout` | `summary_unavailable`。
-  - `summary`: AI 繁體中文重點摘要（200 字以內，直指關鍵現況）。
-  - `observations`: 結構化觀察陣列，每項包含：
-    - `category`: 六大營運維度之一。
-    - `sentiment`: `positive` | `negative` | `mixed`。
-    - `finding`: 繁體中文具體客觀陳述。
-    - `evidence_ids`: 引用的證據指紋 ID 清單（例 `["ev_a1b2c3d4"]`）。
-  - `sampling`: 採樣統計（`eligible`, `used`, `excluded`, `mode`, `window_days`）。
-  - `evidence`: 標準化後的證據清單。
-  - `usage`: 執行資訊（包含 `review_source`: `places` 或 `serpapi`）。
+  - `request_id`: 本次請求追蹤 ID。
+  - `place`: 標準化分店資訊（`place_id`, `name`, `address`, `rating`, `source_url`）。
+  - `summary`: `{ observations: [{ category, finding, evidence_ids }] }` 或 `null`（`category` 為 `service` | `wait_time` | `product_quality` | `environment` | `price`）。
+  - `signals`: 偵測到的促銷誘因訊號陣列。
+  - `sampling`: 採樣統計（`mode`, `window_days`, `start_at`, `end_at`, `fetched`, `deduplicated`, `eligible`, `used`, `excluded: { duplicate, missing_date, outside_window, rating, empty_text }`, `truncated`）。
+  - `evidence`: 標準化後的證據清單（`evidence_id`, `provider_review_id`, `author`, `published_at`, `rating`, `text`, `is_excerpt`, `source_url`, `source_url_kind`）。
+  - `source_sha`, `fetched_at`, `analyzed_at`。
+  - `usage`: 執行資訊（`review_source`: `google_places` 或 `serpapi`, `model_calls`, `model`, `status`, `reason`, `summary_error`）。
+  - `cache`: `{ hit, ttl_seconds }`。
 
 ### 3. SerpApi 帳號與額度驗證
 - **端點**：`POST /api/serpapi-account`
-- **標頭**：`X-SerpApi-Key: <KEY>` 或傳入 JSON `{ "api_key": "<KEY>" }`。
-- **說明**：向 SerpApi 官方即時檢驗金鑰合法性，並取得當月剩餘免費搜尋次數與帳號信箱。
+- **標頭**：`X-SerpApi-Key: <KEY>`（或 JSON `{ "api_key": "<KEY>" }`）。
+- **限流**：每 IP 每分鐘 10 次。
+- **說明**：向 SerpApi 官方檢驗金鑰合法性，並取得當月剩餘免費搜尋次數。
 
 ### 4. SerpApi 深度評論抓取
 - **端點**：`POST /api/serpapi-reviews`
 - **標頭**：`X-SerpApi-Key: <KEY>`
-- **請求欄位**：`{ "place_id": "ChIJ...", "title": "品牌分店名", "latitude": 25.033, "longitude": 121.565 }`
+- **限流**：每 IP 每分鐘 10 次。
+- **請求欄位**：`{ "place_id": "ChIJ...", "mode": "recent", "window_days": 3650, "place": { "name": "品牌分店名", "address": "地址", "rating": 4.2 } }`
+- **回應欄位**：`{ "status": "success", "place_id": "...", "total": 25, "evidence": [...], "sampling": {...} }`。
 - **說明**：透過 SerpApi Google Maps Engine 抓取 ~25 則深度評論，並自動套用四層優先級排序。
 
-### 5. 動態可用模型清單查詢 (Get Model List)
+### 5. 動態可用模型清單查詢
 - **端點**：`POST /api/llm-models`
 - **標頭**：`X-LLM-Provider: <provider>`, `X-LLM-Key: <key>`
-- **說明**：向使用者指定的提供商（Gemini / Groq / OpenAI / xAI）即時拉取該帳號目前可使用的最新模型清單。
+- **限流**：每 IP 每分鐘 10 次。
+- **說明**：向使用者指定的提供商（`gemini` / `groq` / `openai` / `xai` / `anthropic`）即時拉取可用模型清單，回傳 `{ "provider": "...", "models": [{ "id", "name", "provider" }] }`。
 
 ---
 
@@ -122,9 +126,8 @@ curl -X POST "https://storepulse.david888.com/api/review-analysis" \
     "place": {
       "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4",
       "name": "示範連鎖咖啡分店",
-      "vicinity": "台北市信義區信義路五段7號",
-      "rating": 4.1,
-      "user_ratings_total": 450
+      "address": "台北市信義區信義路五段7號",
+      "rating": 4.1
     },
     "reviews": [
       {
