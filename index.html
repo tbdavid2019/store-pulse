@@ -3487,13 +3487,29 @@
 
     const EARTH_RADIUS_METERS = 6371000;
 
-    // 網頁一打開，若非直達模式則自動聚焦在搜尋輸入窗
+    // 網頁一打開，若非直達模式則自動聚焦在搜尋輸入窗，並為輸入框掛載 IME 組字防護
     window.addEventListener('DOMContentLoaded', () => {
       const urlState = getUrlState();
       const input = document.getElementById('searchQuery');
-      if (input && !urlState.q) {
-        input.focus();
-        input.select?.();
+      if (input) {
+        let composing = false;
+        let lastCompositionEndAt = 0;
+        input.addEventListener('compositionstart', () => { composing = true; });
+        input.addEventListener('compositionend', () => {
+          composing = false;
+          lastCompositionEndAt = Date.now();
+        });
+        input.addEventListener('blur', () => { composing = false; });
+        input.addEventListener('keydown', (e) => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter' && (composing || (Date.now() - lastCompositionEndAt < 80))) {
+            e.preventDefault();
+          }
+        });
+        if (!urlState.q) {
+          input.focus();
+          input.select?.();
+        }
       }
     });
 
