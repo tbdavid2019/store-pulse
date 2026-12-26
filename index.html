@@ -2843,7 +2843,7 @@
 
   <main id="main-content" class="main-layout">
     <div class="search-panel">
-      <form id="searchForm" onsubmit="event.preventDefault(); searchStores();" class="search-form">
+      <form id="searchForm" onsubmit="return handleSearchFormSubmit(event);" class="search-form">
         <div class="search-input-wrapper">
           <span class="search-icon-hint" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -3902,6 +3902,57 @@
     function resetCustomKey() {
       localStorage.removeItem('CUSTOM_GMAPS_KEY');
       window.location.reload();
+    }
+
+    const searchImeState = {
+      composing: false,
+      lastCompositionEndAt: -Infinity,
+      blockSubmitUntil: -Infinity,
+    };
+
+    function isSearchImeComposing(event) {
+      if (searchImeState.composing) return true;
+      if (event && (event.isComposing || event.keyCode === 229 || event.which === 229 || event.key === 'Process')) return true;
+      const elapsed = Date.now() - searchImeState.lastCompositionEndAt;
+      return elapsed >= 0 && elapsed < 120;
+    }
+
+    (function bindSearchImeGuard() {
+      const searchInput = document.getElementById('searchQuery');
+      if (!searchInput) return;
+      searchInput.addEventListener('compositionstart', () => {
+        searchImeState.composing = true;
+        searchImeState.blockSubmitUntil = -Infinity;
+      });
+      searchInput.addEventListener('compositionend', () => {
+        searchImeState.composing = false;
+        searchImeState.lastCompositionEndAt = Date.now();
+      });
+      searchInput.addEventListener('blur', () => {
+        searchImeState.composing = false;
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && isSearchImeComposing(e)) {
+          e.preventDefault();
+          searchImeState.blockSubmitUntil = Date.now() + 120;
+        }
+      });
+    })();
+
+    function handleSearchFormSubmit(event) {
+      event?.preventDefault();
+      const now = Date.now();
+      if (
+        searchImeState.composing ||
+        now < searchImeState.blockSubmitUntil ||
+        (now - searchImeState.lastCompositionEndAt >= 0 && now - searchImeState.lastCompositionEndAt < 120)
+      ) {
+        searchImeState.blockSubmitUntil = -Infinity;
+        return false;
+      }
+      searchImeState.blockSubmitUntil = -Infinity;
+      searchStores();
+      return false;
     }
 
     function searchStores(targetPlaceId = null, autoOpenDrawer = false, updateHistoryMode = 'push') {
